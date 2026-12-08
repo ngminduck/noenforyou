@@ -1,0 +1,3431 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Đêm Giáng Sinh Trong Ký Tự</title>
+  <meta name="description" content="Trải nghiệm Giáng Sinh tương tác bằng nghệ thuật ASCII và chấm sáng, món quà nhỏ dành tặng em." />
+  <meta property="og:title" content="Đêm Giáng Sinh Trong Ký Tự" />
+  <meta property="og:description" content="Trải nghiệm Giáng Sinh tương tác bằng nghệ thuật ASCII và chấm sáng, món quà nhỏ dành tặng em." />
+  <meta property="og:type" content="website" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-midnight: #090C10;
+      --pine-deep: #1D3E32;
+      --pine-mid: #4B8368;
+      --gold-warm: #F4C775;
+      --gold-soft: #FFE8BC;
+      --ember-rose: #D9805F;
+      --ink-cream: #F4EAD8;
+      --ink-muted: rgba(244, 234, 216, 0.64);
+      --ink-faint: rgba(244, 234, 216, 0.36);
+      --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+      --font-serif: 'Lora', Georgia, 'Times New Roman', serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg-midnight);
+      color: var(--ink-cream);
+      font-family: var(--font-mono);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg-midnight);
+      touch-action: none;
+    }
+
+    #ascii-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    /* Discreet top-right audio toggle */
+    .audio-toggle {
+      position: fixed;
+      top: max(12px, env(safe-area-inset-top));
+      right: max(14px, env(safe-area-inset-right));
+      z-index: 30;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 8px 12px;
+      background: transparent;
+      border: none;
+      color: var(--ink-faint);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      transition: color 240ms ease, opacity 240ms ease;
+    }
+
+    .audio-toggle:hover,
+    .audio-toggle:focus-visible {
+      color: var(--gold-warm);
+      outline: none;
+    }
+
+    .audio-toggle[aria-pressed="true"] {
+      color: var(--ink-muted);
+    }
+
+    /* Discreet top-left Keepsake toggle (Scene 2 & Scene 4 only) */
+    .keepsake-toggle {
+      position: fixed;
+      top: max(12px, env(safe-area-inset-top));
+      left: max(14px, env(safe-area-inset-left));
+      z-index: 30;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 8px 12px;
+      background: transparent;
+      border: none;
+      color: var(--ink-faint);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 6px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-2px);
+      transition: color 240ms ease, opacity 360ms ease, transform 360ms ease;
+    }
+
+    .keepsake-toggle.is-visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    .keepsake-toggle:hover,
+    .keepsake-toggle:focus-visible {
+      color: var(--gold-warm);
+      outline: none;
+    }
+
+    .keepsake-toggle[aria-pressed="true"] {
+      color: var(--gold-warm);
+    }
+
+    /* Overlay prose layer */
+    .overlay-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      transition: opacity 680ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .overlay-layer.is-keepsake-hidden {
+      opacity: 0;
+    }
+
+    .overlay-layer.is-keepsake-hidden .scene-panel,
+    .overlay-layer.is-keepsake-hidden .ascii-cue,
+    .overlay-layer.is-keepsake-hidden .s4-restart-wrap {
+      pointer-events: none !important;
+    }
+
+    .scene-panel {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding:
+        max(56px, calc(env(safe-area-inset-top) + 42px))
+        24px
+        max(34px, calc(env(safe-area-inset-bottom) + 26px));
+      opacity: 0;
+      transform: translateY(8px);
+      transition:
+        opacity 1200ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 1200ms cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+
+    .scene-panel.is-active {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .scene-panel.is-exiting {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+
+    .scene-panel:not(.is-active) .ascii-cue,
+    .scene-panel:not(.is-active) .s4-restart-wrap {
+      pointer-events: none;
+    }
+
+    .ascii-cue {
+      pointer-events: auto;
+      background: transparent;
+      border: none;
+      color: var(--gold-warm);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 400;
+      letter-spacing: 0.05em;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 10px 18px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-shadow: 0 0 14px rgba(244, 199, 117, 0.38);
+      transition: color 280ms ease, opacity 920ms ease, transform 920ms ease, text-shadow 280ms ease;
+      animation: softBreath 4.8s ease-in-out infinite;
+    }
+
+    .ascii-cue:hover,
+    .ascii-cue:focus-visible {
+      color: var(--gold-soft);
+      text-shadow: 0 0 20px rgba(255, 232, 188, 0.6);
+      transform: translateY(-1px);
+      outline: none;
+    }
+
+    .ascii-cue:active {
+      transform: scale(0.97);
+    }
+
+    .ascii-cue.is-muted {
+      color: var(--ink-muted);
+      text-shadow: none;
+      animation: none;
+    }
+
+    .ascii-cue.is-muted:hover,
+    .ascii-cue.is-muted:focus-visible {
+      color: var(--gold-warm);
+    }
+
+    .ascii-cue.is-hidden {
+      opacity: 0;
+      animation: none;
+      pointer-events: none;
+      transform: translateY(6px);
+    }
+
+    @keyframes softBreath {
+      0%, 100% { opacity: 0.68; }
+      50% { opacity: 1; }
+    }
+
+    /* Scene 1 */
+    .s1-body {
+      margin: auto 0;
+      text-align: center;
+      max-width: 36ch;
+      padding-top: 22vh;
+    }
+
+    .s1-title {
+      font-family: var(--font-serif);
+      font-size: clamp(1.28rem, 4.7vw, 1.82rem);
+      font-weight: 400;
+      line-height: 1.55;
+      color: var(--ink-cream);
+      text-wrap: balance;
+      letter-spacing: 0.01em;
+      text-shadow: 0 2px 24px rgba(9, 12, 16, 0.95);
+    }
+
+    /* Scene 2 */
+    #scene-2 {
+      padding-bottom: max(14px, calc(env(safe-area-inset-bottom) + 12px));
+    }
+
+    .s2-top-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      max-width: 44ch;
+    }
+
+    .s2-top {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-faint);
+      letter-spacing: 0.08em;
+      text-align: center;
+      transition: opacity 700ms ease;
+    }
+
+    .s2-secret-note {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: clamp(0.84rem, 3.1vw, 0.96rem);
+      line-height: 1.42;
+      color: var(--gold-soft);
+      text-align: center;
+      text-wrap: balance;
+      text-shadow: 0 0 18px rgba(244, 199, 117, 0.42), 0 2px 14px rgba(9, 12, 16, 0.92);
+      opacity: 0;
+      transform: translateY(-4px);
+      transition: opacity 680ms ease, transform 680ms ease;
+      pointer-events: none;
+    }
+
+    .s2-secret-note.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .s2-bottom {
+      width: 100%;
+      max-width: 44ch;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      text-align: center;
+    }
+
+    .s2-poem {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: clamp(0.90rem, 3.3vw, 1.06rem);
+      line-height: 1.48;
+      color: var(--ink-cream);
+      text-wrap: balance;
+      text-shadow: 0 2px 20px rgba(9, 12, 16, 0.98);
+    }
+
+    .s2-poem-ghost {
+      opacity: 0;
+    }
+
+    .s2-hint {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-faint);
+      letter-spacing: 0.05em;
+      min-height: 14px;
+      transition: opacity 600ms ease;
+    }
+
+    /* Scene 3 */
+    .s3-header {
+      width: 100%;
+      max-width: 420px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      text-align: center;
+    }
+
+    .s3-stars-row {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      letter-spacing: 0.22em;
+      color: var(--gold-warm);
+      text-shadow: 0 0 12px rgba(244, 199, 117, 0.4);
+    }
+
+    .s3-caption {
+      font-family: var(--font-serif);
+      font-size: clamp(0.95rem, 3.5vw, 1.08rem);
+      color: var(--ink-muted);
+      text-wrap: balance;
+      min-height: 1.4em;
+      opacity: 0;
+      transition: opacity 700ms ease, color 700ms ease;
+    }
+
+    .s3-caption.is-complete {
+      opacity: 1;
+      color: var(--gold-soft);
+      text-shadow: 0 0 16px rgba(244, 199, 117, 0.35);
+    }
+
+    .s3-footer-hint {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-faint);
+      letter-spacing: 0.05em;
+      transition: opacity 780ms ease;
+    }
+
+    /* Scene 4 */
+    .s4-shell {
+      justify-content: flex-end;
+      padding-top: max(54px, calc(env(safe-area-inset-top) + 40px));
+    }
+
+    .s4-closed-prompt {
+      margin-bottom: 6vh;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      transition: opacity 700ms ease, transform 700ms ease;
+    }
+
+    .s4-closed-prompt.is-hidden {
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+    }
+
+    .s4-restart-wrap {
+      margin-bottom: max(22px, calc(env(safe-area-inset-bottom) + 18px));
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 900ms cubic-bezier(0.22, 1, 0.36, 1), transform 900ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .s4-restart-wrap.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    @media (max-height: 640px) {
+      .s1-body { padding-top: 14vh; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ascii-cue { animation: none; }
+      .scene-panel, .s4-restart-wrap { transition-duration: 300ms; }
+    }
+  </style>
+</head>
+<body>
+  <main class="stage" id="stage">
+    <canvas id="ascii-canvas" aria-hidden="true"></canvas>
+
+    <button
+      type="button"
+      class="keepsake-toggle"
+      id="keepsake-toggle"
+      aria-pressed="false"
+      aria-hidden="true"
+      aria-label="Ẩn hoặc hiện chữ để ngắm tranh"
+      disabled
+    >✦ ẩn chữ</button>
+
+    <button
+      type="button"
+      class="audio-toggle"
+      id="audio-toggle"
+      aria-pressed="false"
+      aria-label="Bật hoặc tắt nhạc nền"
+    >♪ tắt</button>
+
+    <div class="overlay-layer" id="overlay-layer">
+      <!-- SCENE 1: Quiet Invitation -->
+      <section class="scene-panel is-active" id="scene-1" aria-label="Lời mời đầu đêm Giáng Sinh">
+        <div class="s1-body">
+          <h1 class="s1-title">Giáng sinh này anh có một món quà nhỏ tặng em.</h1>
+        </div>
+        <button type="button" class="ascii-cue" id="btn-begin">
+          <span>· bắt đầu với anh nào ·</span>
+        </button>
+      </section>
+
+      <!-- SCENE 2: Living Tree -->
+      <section class="scene-panel" id="scene-2" aria-label="Cây thông ánh sáng">
+        <div class="s2-top-wrap">
+          <p class="s2-secret-note" id="s2-secret-note" aria-live="polite"></p>
+        </div>
+        <div class="s2-bottom">
+          <p class="s2-poem" id="s2-poem" aria-label="Anh không có phép màu, chỉ có vài dòng code để gửi tới em một cây thông Noel"></p>
+          <p class="s2-hint" id="s2-drag-status"> </p>
+          <button type="button" class="ascii-cue is-hidden" id="btn-to-game" disabled aria-hidden="true">
+            <span>tiếp tục thui ›</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- SCENE 3: Snowflake-Catching Mini-game -->
+      <section class="scene-panel" id="scene-3" aria-label="Hứng tuyết đêm đông">
+        <div class="s3-header">
+          <div class="s3-stars-row" id="s3-stars-progress">· · · · · · · ·</div>
+          <p class="s3-caption" id="s3-caption"></p>
+        </div>
+        <div class="s3-footer-hint" id="s3-footer-hint">· trượt ngang ở phía dưới để đón bông tuyết ·</div>
+      </section>
+
+      <!-- SCENE 4: Gift, Heart Burst & ASCII Merry Christmas -->
+      <section class="scene-panel s4-shell" id="scene-4" aria-label="Hộp quà và lời chúc Giáng Sinh">
+        <div class="s4-closed-prompt" id="s4-closed-prompt">
+          <button type="button" class="ascii-cue" id="btn-open-gift">
+            <span>· chạm nhẹ để mở món quà của em ·</span>
+          </button>
+        </div>
+
+        <div class="s4-restart-wrap" id="s4-restart-wrap" aria-hidden="true">
+          <button type="button" class="ascii-cue is-muted" id="btn-restart" disabled>
+            <span>xem lại từ đầu ↺</span>
+          </button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      // =========================================================================
+      // 1. Web Audio API — Gentle Music Box ("We Wish You a Merry Christmas")
+      // =========================================================================
+      const AudioEngine = (() => {
+        let ctx = null;
+        let masterGain = null;
+        let enabled = false;
+        let unlocked = false;
+        let stepTimer = null;
+        let noteIdx = 0;
+        let lastBeatAt = 0;
+        let lastBeatStrength = 0;
+
+        // [frequency, beats, optional bass frequency]
+        const BEAT_MS = 470;
+        const melody = [
+          // "We wish you a Merry Christmas..."
+          [392.00, 1.0, 196.00],
+          [523.25, 1.0, 261.63], [523.25, 0.5], [587.33, 0.5], [523.25, 0.5], [493.88, 0.5],
+          [440.00, 1.0, 174.61], [440.00, 1.0], [440.00, 1.0],
+          [587.33, 1.0, 196.00], [587.33, 0.5], [659.25, 0.5], [587.33, 0.5], [523.25, 0.5],
+          [493.88, 1.0, 164.81], [392.00, 1.0], [392.00, 1.0],
+          [659.25, 1.0, 220.00], [659.25, 0.5], [698.46, 0.5], [659.25, 0.5], [587.33, 0.5],
+          [523.25, 1.0, 174.61], [440.00, 1.0], [392.00, 0.5], [392.00, 0.5],
+          [440.00, 1.0, 196.00], [587.33, 1.0], [493.88, 1.0],
+          [523.25, 2.2, 261.63],
+          // "Good tidings we bring to you and your kin..."
+          [392.00, 1.0, 196.00],
+          [523.25, 1.0, 261.63], [523.25, 1.0], [523.25, 1.0],
+          [493.88, 2.0, 196.00], [493.88, 1.0],
+          [523.25, 1.0, 220.00], [493.88, 1.0], [440.00, 1.0],
+          [392.00, 2.0, 261.63], [587.33, 1.0],
+          [659.25, 1.0, 196.00], [587.33, 1.0], [523.25, 1.0],
+          [783.99, 1.0, 261.63], [392.00, 1.0], [392.00, 0.5], [392.00, 0.5],
+          [440.00, 1.0, 196.00], [587.33, 1.0], [493.88, 1.0],
+          [523.25, 2.8, 261.63]
+        ];
+
+        const toggleBtn = document.getElementById('audio-toggle');
+
+        function updateToggleUI() {
+          if (!toggleBtn) return;
+          toggleBtn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+          toggleBtn.textContent = enabled ? '♪ đang phát' : '♪ tắt';
+        }
+
+        function ensureContext() {
+          if (!ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return false;
+            ctx = new AudioCtx();
+            masterGain = ctx.createGain();
+            masterGain.gain.value = 0.22;
+            masterGain.connect(ctx.destination);
+          }
+          if (ctx.state === 'suspended') {
+            ctx.resume().catch(() => {});
+          }
+          unlocked = true;
+          return true;
+        }
+
+        function playTone(freq, duration = 1.9, volume = 0.11, type = 'sine', delay = 0) {
+          if (!enabled || !ctx || !masterGain) return;
+          const now = ctx.currentTime + delay;
+
+          const osc = ctx.createOscillator();
+          const sub = ctx.createOscillator();
+          const filter = ctx.createBiquadFilter();
+          const gain = ctx.createGain();
+
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+
+          sub.type = 'triangle';
+          sub.frequency.setValueAtTime(freq * 2, now);
+
+          const subGain = ctx.createGain();
+          subGain.gain.setValueAtTime(0.08, now);
+
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(2400, now);
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(volume, now + 0.018);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+          osc.connect(filter);
+          sub.connect(subGain);
+          subGain.connect(filter);
+          filter.connect(gain);
+          gain.connect(masterGain);
+
+          osc.start(now);
+          sub.start(now);
+          osc.stop(now + duration + 0.05);
+          sub.stop(now + duration + 0.05);
+        }
+
+        function scheduleNextNote() {
+          if (stepTimer) {
+            clearTimeout(stepTimer);
+            stepTimer = null;
+          }
+          if (!enabled) return;
+
+          const step = melody[noteIdx % melody.length];
+          noteIdx++;
+          const freq = step[0];
+          const beats = step[1];
+          const bass = step[2];
+
+          if (!document.hidden) {
+            const sustain = Math.max(1.15, beats * 1.45);
+            playTone(freq, sustain, 0.09, 'sine');
+            if (bass) {
+              playTone(bass, sustain + 0.9, 0.052, 'sine');
+            }
+            lastBeatAt = performance.now();
+            lastBeatStrength = bass ? 1.0 : 0.68;
+          }
+
+          stepTimer = setTimeout(scheduleNextNote, Math.round(beats * BEAT_MS));
+        }
+
+        function startLoop() {
+          if (stepTimer) {
+            clearTimeout(stepTimer);
+            stepTimer = null;
+          }
+          stepTimer = setTimeout(scheduleNextNote, 260);
+        }
+
+        function startIfFirstInteraction() {
+          if (unlocked) return;
+          if (!ensureContext()) return;
+          enabled = true;
+          updateToggleUI();
+          playTone(523.25, 1.8, 0.085, 'sine', 0);
+          playTone(659.25, 2.0, 0.068, 'sine', 0.14);
+          lastBeatAt = performance.now();
+          lastBeatStrength = 0.85;
+          startLoop();
+        }
+
+        function toggle() {
+          if (!ensureContext()) return;
+          enabled = !enabled;
+          updateToggleUI();
+          if (enabled) {
+            startLoop();
+            playTone(783.99, 1.3, 0.085, 'sine');
+            lastBeatAt = performance.now();
+            lastBeatStrength = 0.75;
+          } else if (stepTimer) {
+            clearTimeout(stepTimer);
+            stepTimer = null;
+          }
+        }
+
+        function getBeatPulse() {
+          if (!enabled || !lastBeatAt) return 0;
+          const elapsed = (performance.now() - lastBeatAt) / 1000;
+          if (elapsed < 0 || elapsed > 0.6) return 0;
+          return lastBeatStrength * Math.exp(-elapsed * 5.2);
+        }
+
+        function chimeSparkle() {
+          if (!enabled) return;
+          const pool = [783.99, 880.0, 987.77, 1046.5, 1174.66];
+          const f = pool[Math.floor(Math.random() * pool.length)];
+          playTone(f, 1.2, 0.075, 'sine');
+        }
+
+        function chimeCatch(index) {
+          if (!enabled) return;
+          const scale = [523.25, 587.33, 659.25, 783.99, 880.0, 987.77, 1046.5, 1174.66];
+          const f = scale[Math.min(index, scale.length - 1)];
+          playTone(f, 1.6, 0.12, 'sine');
+          playTone(f * 1.5, 1.2, 0.04, 'sine', 0.06);
+        }
+
+        function chimeChord() {
+          if (!enabled) return;
+          [523.25, 659.25, 783.99, 987.77].forEach((f, idx) => {
+            playTone(f, 2.8, 0.085, 'sine', idx * 0.11);
+          });
+        }
+
+        if (toggleBtn) {
+          toggleBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggle();
+          });
+        }
+
+        return {
+          startIfFirstInteraction,
+          getBeatPulse,
+          chimeSparkle,
+          chimeCatch,
+          chimeChord
+        };
+      })();
+
+      // =========================================================================
+      // 2. Uniform 2D ASCII Character Grid Setup
+      // =========================================================================
+      const stage = document.getElementById('stage');
+      const canvas = document.getElementById('ascii-canvas');
+      const ctx = canvas.getContext('2d', { alpha: false });
+
+      let width = window.innerWidth;
+      let height = window.innerHeight;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      // Grid metrics (every pixel-cell on the 2D painting is strictly aligned)
+      let fontSize = 12;
+      let cellW = 8;
+      let cellH = 14;
+      let cols = 100;
+      let rows = 60;
+      let gridOffsetX = 0;
+      let gridOffsetY = 0;
+
+      // Flat typed buffers for zero-GC 60fps grid composition
+      let cellChar = [];
+      let cellR = new Uint8Array(1);
+      let cellG = new Uint8Array(1);
+      let cellB = new Uint8Array(1);
+      let cellA = new Float32Array(1);
+      let cellPrio = new Uint8Array(1);
+      let treeHitMask = new Uint8Array(1);
+
+      let colX = new Float32Array(1);
+      let rowY = new Float32Array(1);
+      let lastGridW = -1;
+      let lastGridH = -1;
+      let lastGridDpr = -1;
+
+      function rebuildGrid() {
+        const nextW = window.innerWidth;
+        const nextH = window.innerHeight;
+        const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
+        if (nextW === lastGridW && nextH === lastGridH && nextDpr === lastGridDpr) return;
+
+        lastGridW = nextW;
+        lastGridH = nextH;
+        lastGridDpr = nextDpr;
+        width = nextW;
+        height = nextH;
+        dpr = nextDpr;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        canvas.style.width = width + 'px';
+        canvas.style.height = height + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // Ultra-crisp 6.0-6.6px micro-grid (4x7 cells) for high-definition ASCII detail
+        fontSize = width < 480 ? 6.0 : (width < 960 ? 6.4 : 6.6);
+        ctx.font = `${fontSize}px "JetBrains Mono", ui-monospace, monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        cellW = Math.max(4, Math.round(fontSize * 0.62));
+        cellH = Math.max(7, Math.round(fontSize * 1.10));
+        cols = Math.max(64, Math.floor(width / cellW));
+        rows = Math.max(48, Math.floor(height / cellH));
+        gridOffsetX = (width - cols * cellW) * 0.5;
+        gridOffsetY = (height - rows * cellH) * 0.5;
+
+        const total = cols * rows;
+        cellChar = new Array(total).fill(' ');
+        cellR = new Uint8Array(total);
+        cellG = new Uint8Array(total);
+        cellB = new Uint8Array(total);
+        cellA = new Float32Array(total);
+        cellPrio = new Uint8Array(total);
+        treeHitMask = new Uint8Array(total);
+
+        colX = new Float32Array(cols);
+        for (let c = 0; c < cols; c++) colX[c] = gridOffsetX + c * cellW + cellW * 0.5;
+        rowY = new Float32Array(rows);
+        for (let r = 0; r < rows; r++) rowY[r] = gridOffsetY + r * cellH + cellH * 0.5;
+      }
+
+      window.addEventListener('resize', rebuildGrid);
+      rebuildGrid();
+
+      function clearGrid() {
+        cellA.fill(0);
+        cellPrio.fill(0);
+      }
+
+      function setCell(c, r, ch, red, green, blue, alpha, prio = 1) {
+        if (c < 0 || c >= cols || r < 0 || r >= rows || alpha <= 0.01) return;
+        const idx = r * cols + c;
+        if (prio < cellPrio[idx]) return;
+        if (prio === cellPrio[idx] && alpha < cellA[idx]) return;
+        cellChar[idx] = ch;
+        cellR[idx] = red;
+        cellG[idx] = green;
+        cellB[idx] = blue;
+        cellA[idx] = alpha > 1 ? 1 : alpha;
+        cellPrio[idx] = prio;
+      }
+
+      function swapPop(arr, i) {
+        const last = arr.length - 1;
+        if (i !== last) arr[i] = arr[last];
+        arr.pop();
+      }
+
+      // Fast integer spatial hash (zero trig overhead) returning [0, 1)
+      function hash2D(x, y) {
+        let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263);
+        h = Math.imul(h ^ (h >>> 13), 1274126177);
+        return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+      }
+
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+
+      function clamp(v, lo, hi) {
+        return v < lo ? lo : (v > hi ? hi : v);
+      }
+
+      // Classic ASCII density ramp with fine dots & symbols
+      const DENSITY_RAMP = ' .,:;~=+*#%@';
+
+      // =========================================================================
+      // 3. State & Scene Management
+      // =========================================================================
+      let currentScene = 1; // 1: Intro, 2: Living Tree, 3: Star Game, 4: Gift & Letter
+      let timeSec = 0;
+      const weights = { s1: 1, s2: 0, s3: 0, s4: 0 };
+
+      const panels = {
+        1: document.getElementById('scene-1'),
+        2: document.getElementById('scene-2'),
+        3: document.getElementById('scene-3'),
+        4: document.getElementById('scene-4')
+      };
+
+      const overlayLayer = document.getElementById('overlay-layer');
+      const keepsakeToggleBtn = document.getElementById('keepsake-toggle');
+      const btnBegin = document.getElementById('btn-begin');
+      const btnToGame = document.getElementById('btn-to-game');
+      const s2SecretNoteEl = document.getElementById('s2-secret-note');
+      const s2DragStatus = document.getElementById('s2-drag-status');
+      const s3Progress = document.getElementById('s3-stars-progress');
+      const s3Caption = document.getElementById('s3-caption');
+      const s3FooterHint = document.getElementById('s3-footer-hint');
+      const btnOpenGift = document.getElementById('btn-open-gift');
+      const s4ClosedPrompt = document.getElementById('s4-closed-prompt');
+      const s4RestartWrap = document.getElementById('s4-restart-wrap');
+      const btnRestart = document.getElementById('btn-restart');
+      const s2PoemEl = document.getElementById('s2-poem');
+      const S2_POEM_TEXT = 'Anh không có phép màu, chỉ có vài dòng code để gửi tới em một cây thông Noel';
+      const S2_POEM_CHARS = Array.from(S2_POEM_TEXT);
+      const s2PoemTypedEl = document.createElement('span');
+      const s2PoemGhostEl = document.createElement('span');
+      s2PoemGhostEl.className = 's2-poem-ghost';
+      if (s2PoemEl) {
+        s2PoemEl.textContent = '';
+        s2PoemEl.appendChild(s2PoemTypedEl);
+        s2PoemEl.appendChild(s2PoemGhostEl);
+      }
+
+      const CROWN_SECRET_NOTES = [
+        '✦ bí mật nhỏ: ngôi sao này cũng không sáng bằng lúc em cười đâu nha ~',
+        '✦ phát hiện rồi nè: em vừa chạm trúng chỗ anh giấu nhiều thương nhất đó',
+        '✦ nhỏ xíu thui: tối nay em được quyền mè nheo thêm một chút nữa nhé',
+        '✦ ước gì năm nào cũng được lén nhìn em vui như lúc này mãi thôi'
+      ];
+      let crownSecretIdx = -1;
+      let crownSecretTimer = null;
+
+      let keepsakeHidden = false;
+      function setKeepsakeHidden(hidden) {
+        keepsakeHidden = Boolean(hidden);
+        if (overlayLayer) {
+          overlayLayer.classList.toggle('is-keepsake-hidden', keepsakeHidden);
+        }
+        if (keepsakeToggleBtn) {
+          keepsakeToggleBtn.setAttribute('aria-pressed', keepsakeHidden ? 'true' : 'false');
+          keepsakeToggleBtn.textContent = keepsakeHidden ? '✦ hiện chữ' : '✦ ẩn chữ';
+        }
+      }
+
+      function syncKeepsakeAvailability(scene) {
+        const available = scene === 2 || scene === 4;
+        if (!available && keepsakeHidden) {
+          setKeepsakeHidden(false);
+        }
+        if (keepsakeToggleBtn) {
+          keepsakeToggleBtn.classList.toggle('is-visible', available);
+          keepsakeToggleBtn.disabled = !available;
+          keepsakeToggleBtn.setAttribute('aria-hidden', available ? 'false' : 'true');
+        }
+      }
+
+      if (keepsakeToggleBtn) {
+        keepsakeToggleBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (currentScene !== 2 && currentScene !== 4) return;
+          setKeepsakeHidden(!keepsakeHidden);
+        });
+      }
+
+      function showCrownSecretNote() {
+        if (!s2SecretNoteEl) return;
+        crownSecretIdx = (crownSecretIdx + 1) % CROWN_SECRET_NOTES.length;
+        s2SecretNoteEl.textContent = CROWN_SECRET_NOTES[crownSecretIdx];
+        s2SecretNoteEl.classList.add('is-visible');
+        if (crownSecretTimer) clearTimeout(crownSecretTimer);
+        crownSecretTimer = setTimeout(() => {
+          if (s2SecretNoteEl) {
+            s2SecretNoteEl.classList.remove('is-visible');
+          }
+          crownSecretTimer = null;
+        }, 5200);
+      }
+
+      let hasDraggedTree = false;
+      let s2TypedCount = -1;
+      let s2CueShown = false;
+
+      function switchScene(next, opts = {}) {
+        if (next === currentScene) return;
+        const prev = currentScene;
+        currentScene = next;
+        syncKeepsakeAvailability(next);
+
+        if (prev === 2 && crownSecretTimer) {
+          clearTimeout(crownSecretTimer);
+          crownSecretTimer = null;
+          if (s2SecretNoteEl) s2SecretNoteEl.classList.remove('is-visible');
+        }
+
+        if (prev === 4) {
+          heartWave.active = false;
+        }
+
+        Object.keys(panels).forEach((k) => {
+          const id = Number(k);
+          const el = panels[id];
+          if (!el) return;
+          if (id === next) {
+            el.classList.remove('is-exiting');
+            el.classList.add('is-active');
+          } else if (id === prev) {
+            el.classList.remove('is-active');
+            el.classList.add('is-exiting');
+          } else {
+            el.classList.remove('is-active', 'is-exiting');
+          }
+        });
+
+        if (next === 1) {
+          s1TargetTiltX = 0;
+          s1TargetTiltY = 0;
+        }
+
+        if (next === 2) {
+          hasDraggedTree = false;
+          scene2Elapsed = 0;
+          starIgnited = false;
+          starFlash = 0;
+          crownSecretIdx = -1;
+          litOrnaments.clear();
+          giftSparked = [false, false, false];
+          giftBounceY[0] = 0; giftBounceY[1] = 0; giftBounceY[2] = 0;
+          giftBounceVel[0] = 0; giftBounceVel[1] = 0; giftBounceVel[2] = 0;
+          giftFlash[0] = 0; giftFlash[1] = 0; giftFlash[2] = 0;
+          s2TypedCount = 0;
+          s2CueShown = false;
+          s2PoemTypedEl.textContent = '';
+          s2PoemGhostEl.textContent = S2_POEM_TEXT;
+          if (s2SecretNoteEl) {
+            s2SecretNoteEl.textContent = '';
+            s2SecretNoteEl.classList.remove('is-visible');
+          }
+          s2DragStatus.textContent = '';
+          btnToGame.classList.add('is-hidden');
+          btnToGame.disabled = true;
+          btnToGame.setAttribute('aria-hidden', 'true');
+        }
+
+        if (next === 3) {
+          initGame();
+        }
+
+        if (next === 4) {
+          resetGiftClosed(Boolean(opts.fromMorph));
+        }
+      }
+
+      // =========================================================================
+      // 4. Grid-Snapped Snowflakes, Ripples & Whispers
+      // =========================================================================
+      const snowCount = prefersReducedMotion ? 50 : 120;
+      const snowflakes = [];
+      const snowChars = ['·', '.', ',', '*', '◦', '•', '❄'];
+
+      function createSnowflake(randomY = true) {
+        const depth = Math.random();
+        return {
+          x: Math.random() * width,
+          y: randomY ? Math.random() * height : -12,
+          depth,
+          vy: (10 + depth * 21) * (prefersReducedMotion ? 0.35 : 1),
+          vxPhase: Math.random() * Math.PI * 2,
+          vxFreq: 0.28 + Math.random() * 0.48,
+          vxAmp: 5 + depth * 12,
+          glyph: depth > 0.86 && Math.random() > 0.5 ? '❄' : snowChars[Math.floor(Math.random() * 6)],
+          warm: Math.random() > 0.78,
+          alpha: 0.18 + depth * 0.46
+        };
+      }
+
+      for (let i = 0; i < snowCount; i++) {
+        snowflakes.push(createSnowflake(true));
+      }
+
+      const MAX_BURSTS = 320;
+      const bursts = [];
+      function spawnBurst(x, y, count = 18, colorMode = 'gold', upwardBias = 0, blink = false, big = false, gentle = false) {
+        const room = MAX_BURSTS - bursts.length;
+        if (room <= 0) return;
+        const n = count < room ? count : room;
+        const chars = gentle ? ['·', '*', '✦', '✧', '◦'] : (blink ? ['✦', '✧', '*', '·', '❄', '•'] : ['✦', '*', '+', '·', '•', '✧']);
+        for (let i = 0; i < n; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = gentle
+            ? (8 + Math.random() * 24)
+            : ((big ? 28 : (blink ? 14 : 20)) + Math.random() * (big ? 96 : (blink ? 64 : 80)));
+          bursts.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - upwardBias * (gentle ? 0.45 : 0.78),
+            life: 0,
+            maxLife: (gentle ? 1.45 : (big ? 1.15 : (blink ? 0.78 : 0.95))) + Math.random() * 0.85,
+            char: chars[Math.floor(Math.random() * chars.length)],
+            colorMode,
+            blink,
+            big,
+            gentle,
+            blinkPhase: Math.random() * Math.PI * 2
+          });
+        }
+      }
+
+      // Tap flare / Scene-3-style catch ripple & climax flare
+      const tapFlares = [];
+      function spawnTapFlare(px, py, tone = 'gold', strength = 1.0, soft = true, mode = 'flare') {
+        if (tapFlares.length >= 16) tapFlares.shift();
+        const c = Math.round((px - gridOffsetX) / cellW);
+        const r = Math.round((py - gridOffsetY) / cellH);
+        tapFlares.push({
+          c,
+          r,
+          life: 0,
+          maxLife: mode === 'catch' ? 1.08 : (soft ? 1.45 : 1.25),
+          tone,
+          strength,
+          soft,
+          mode,
+          seed: Math.random() * 62.8
+        });
+      }
+
+      function spawnCatchSparkle(px, py) {
+        spawnTapFlare(px, py, 'gold', 1.0, true, 'catch');
+        spawnBurst(px, py, 22, 'gold', 16, true);
+        spawnBurst(px, py, 10, 'ice', 12, true);
+      }
+
+      function stampTapFlaresToGrid(dt) {
+        const aspect = cellW / cellH;
+        for (let i = tapFlares.length - 1; i >= 0; i--) {
+          const tf = tapFlares[i];
+          tf.life += dt;
+          if (tf.life >= tf.maxLife) {
+            swapPop(tapFlares, i);
+            continue;
+          }
+          const prog = tf.life / tf.maxLife;
+          let cr = 255, cg = 240, cb = 192;
+          if (tf.tone === 'rose') {
+            cr = 255; cg = 196; cb = 172;
+          } else if (tf.tone === 'ice') {
+            cr = 226; cg = 246; cb = 255;
+          }
+
+          if (tf.mode === 'catch') {
+            const rad = 2.0 + prog * 10.5;
+            const ringA = clamp((1 - prog) * 0.9 * tf.strength, 0, 1);
+            for (let k = 0; k < 18; k++) {
+              const ang = (k / 18) * Math.PI * 2;
+              const rc = Math.round(tf.c + (Math.cos(ang) * rad) / aspect);
+              const rr = Math.round(tf.r + Math.sin(ang) * rad);
+              setCell(rc, rr, k % 3 === 0 ? '✦' : '·', 255, 232, 188, ringA, 5);
+            }
+            continue;
+          }
+
+          if (tf.soft) {
+            const fadeIn = Math.min(1, prog / 0.12);
+            const fadeOut = Math.pow(1 - prog, 1.25);
+            const env = fadeIn * fadeOut * tf.strength;
+
+            // 1) Crisp, brighter, slightly fuller star core at exact tap center
+            const centerBlink = 0.78 + 0.22 * Math.sin(timeSec * 6.5 + tf.seed);
+            const centerA = clamp(env * centerBlink * 1.18, 0, 1);
+            setCell(tf.c, tf.r, prog < 0.82 ? '✦' : '*', 255, 252, 232, centerA, 6);
+            if (prog < 0.76) {
+              const sideA = clamp(centerA * 0.74, 0, 1);
+              const vertA = clamp(centerA * 0.60, 0, 1);
+              const petalCh = prog < 0.62 ? '*' : '·';
+              setCell(tf.c + 1, tf.r, petalCh, 255, 246, 208, sideA, 6);
+              setCell(tf.c - 1, tf.r, petalCh, 255, 246, 208, sideA, 6);
+              setCell(tf.c, tf.r + 1, '·', 255, 244, 198, vertA, 6);
+              setCell(tf.c, tf.r - 1, '·', 255, 244, 198, vertA, 6);
+            }
+
+            // 2) 7 clear, luminous surrounding blink-blink points fading softly
+            for (let k = 0; k < 7; k++) {
+              const delay = k * 0.032;
+              if (prog <= delay) continue;
+              const locP = (prog - delay) / (1 - delay);
+              const locEnv = Math.sin(Math.min(1, locP * 3.5) * Math.PI * 0.5) * Math.pow(1 - locP, 1.2) * tf.strength;
+              const twk = 0.42 + 0.58 * Math.pow(Math.abs(Math.sin(timeSec * 5.6 + tf.seed + k * 1.73)), 1.15);
+              const spotA = clamp(locEnv * twk * 1.05, 0, 1);
+              if (spotA <= 0.03) continue;
+
+              const ang = tf.seed + k * 2.39996;
+              const rad = (1.85 + (k % 3) * 1.15) * (0.78 + locP * 0.52);
+              const sc = Math.round(tf.c + (Math.cos(ang) * rad) / aspect);
+              const sr = Math.round(tf.r + Math.sin(ang) * rad);
+              const ch = k % 3 === 0 ? '✦' : (k % 2 === 0 ? '*' : '+');
+              setCell(sc, sr, ch, 255, 242, 178, spotA, 6);
+            }
+            continue;
+          }
+
+          const fade = Math.pow(1 - prog, 1.2);
+          const blinkMod = 0.34 + 0.66 * Math.abs(Math.sin(timeSec * 15.0 + tf.c * 0.37 + tf.r * 0.29));
+          const a = clamp(fade * blinkMod * tf.strength, 0, 1);
+
+          setCell(tf.c, tf.r, '✦', 255, 250, 228, clamp(fade * 1.1 * tf.strength, 0, 1), 6);
+
+          const armLen = Math.max(3, Math.round((4.5 + Math.sin(prog * Math.PI) * 5.2) * tf.strength));
+          const maxHC = Math.max(4, Math.round(armLen / aspect));
+          for (let dc = 1; dc <= maxHC; dc++) {
+            const kNorm = (dc * aspect) / armLen;
+            const armA = a * (1 - kNorm * 0.72);
+            const ch = kNorm < 0.34 ? '✦' : (kNorm < 0.70 ? '*' : '·');
+            setCell(tf.c + dc, tf.r, ch, cr, cg, cb, armA, 6);
+            setCell(tf.c - dc, tf.r, ch, cr, cg, cb, armA, 6);
+          }
+          for (let dr = 1; dr <= armLen; dr++) {
+            const kNorm = dr / armLen;
+            const armA = a * (1 - kNorm * 0.72);
+            const ch = kNorm < 0.34 ? '✦' : (kNorm < 0.70 ? '*' : '·');
+            setCell(tf.c, tf.r + dr, ch, cr, cg, cb, armA, 6);
+            setCell(tf.c, tf.r - dr, ch, cr, cg, cb, armA, 6);
+          }
+
+          const diagLen = Math.max(2, Math.round(armLen * 0.52));
+          for (let d = 1; d <= diagLen; d++) {
+            const dOff = Math.round(d * 1.15);
+            const diagA = a * 0.75 * (1 - d / (diagLen + 1));
+            const dCh = d === 1 ? '+' : '·';
+            setCell(tf.c + dOff, tf.r + d, dCh, cr, cg, cb, diagA, 6);
+            setCell(tf.c - dOff, tf.r + d, dCh, cr, cg, cb, diagA, 6);
+            setCell(tf.c + dOff, tf.r - d, dCh, cr, cg, cb, diagA, 6);
+            setCell(tf.c - dOff, tf.r - d, dCh, cr, cg, cb, diagA, 6);
+          }
+
+          const rad = 2.0 + prog * 11.5 * tf.strength;
+          const ringA = clamp(fade * 0.85 * tf.strength, 0, 1);
+          for (let k = 0; k < 16; k++) {
+            const ang = (k / 16) * Math.PI * 2 + prog * 0.9;
+            const rc = Math.round(tf.c + (Math.cos(ang) * rad) / aspect);
+            const rr = Math.round(tf.r + Math.sin(ang) * rad);
+            setCell(rc, rr, k % 2 === 0 ? '✦' : '·', cr, cg, cb, ringA, 6);
+          }
+        }
+      }
+
+      // Surface-only golden ring wave across Scene 2 tree (zero outer sky dots)
+      const treeWaves = [];
+      function spawnTreeWave(px, py) {
+        const c = Math.round((px - gridOffsetX) / cellW);
+        const r = Math.round((py - gridOffsetY) / cellH);
+        treeWaves.push({ c, r, life: 0, maxLife: 1.95 });
+      }
+
+      function isTreeHitAt(px, py) {
+        const c0 = Math.round((px - gridOffsetX) / cellW);
+        const r0 = Math.round((py - gridOffsetY) / cellH);
+        for (let dr = -1; dr <= 1; dr++) {
+          const rr = r0 + dr;
+          if (rr < 0 || rr >= rows) continue;
+          const rowBase = rr * cols;
+          for (let dc = -1; dc <= 1; dc++) {
+            const cc = c0 + dc;
+            if (cc >= 0 && cc < cols && treeHitMask[rowBase + cc]) return true;
+          }
+        }
+        return false;
+      }
+
+      function stampTreeWavesToGrid(alphaWeight, dt) {
+        for (let i = treeWaves.length - 1; i >= 0; i--) {
+          const tw = treeWaves[i];
+          tw.life += dt;
+          if (tw.life >= tw.maxLife) {
+            swapPop(treeWaves, i);
+          }
+        }
+      }
+
+      function stampSnowToGrid(dt, globalTime) {
+        for (let i = 0; i < snowflakes.length; i++) {
+          const s = snowflakes[i];
+          s.y += s.vy * dt;
+          s.x += Math.sin(globalTime * s.vxFreq + s.vxPhase) * s.vxAmp * dt;
+
+          if (s.y > height + 12) {
+            snowflakes[i] = createSnowflake(false);
+            continue;
+          }
+          if (s.x < -12) s.x = width + 10;
+          if (s.x > width + 12) s.x = -10;
+
+          const c = Math.floor((s.x - gridOffsetX) / cellW);
+          const r = Math.floor((s.y - gridOffsetY) / cellH);
+          if (s.warm) {
+            setCell(c, r, s.glyph, 244, 199, 117, s.alpha * 0.88, 1);
+          } else {
+            setCell(c, r, s.glyph, 232, 236, 230, s.alpha, 1);
+          }
+        }
+      }
+
+      // =========================================================================
+      // 5. Scene 1 — 2D Flat Grid Candle Mandala & Light Field (Cursor/Touch Tilt)
+      // =========================================================================
+      let s1TargetTiltX = 0;
+      let s1TargetTiltY = 0;
+      let s1TiltX = 0;
+      let s1TiltY = 0;
+
+      function stampScene1ToGrid(alphaWeight, dt, globalTime) {
+        if (alphaWeight < 0.01) return;
+
+        const lerpStep = Math.min(1, dt * 4.5);
+        s1TiltX = lerp(s1TiltX, s1TargetTiltX, lerpStep);
+        s1TiltY = lerp(s1TiltY, s1TargetTiltY, lerpStep);
+        const tiltAmp = prefersReducedMotion ? 0.35 : 1.0;
+
+        const cx = cols * 0.5 + s1TiltX * 2.1 * tiltAmp;
+        const cy = rows * 0.32 + s1TiltY * 1.3 * tiltAmp;
+        const aspect = cellW / cellH;
+        const maxRad = Math.min(cols * aspect, rows) * 0.275;
+
+        const minC = Math.max(0, Math.floor(cx - maxRad / aspect - 2));
+        const maxC = Math.min(cols - 1, Math.ceil(cx + maxRad / aspect + 2));
+        const minR = Math.max(0, Math.floor(cy - maxRad - 2));
+        const maxR = Math.min(rows - 1, Math.ceil(cy + maxRad + 2));
+
+        for (let r = minR; r <= maxR; r++) {
+          for (let c = minC; c <= maxC; c++) {
+            const rawDx = (c - cx) * aspect;
+            const rawDy = (r - cy);
+            // Subtle perspective tilt & directional ripple skew toward pointer
+            const dx = rawDx * (1 - s1TiltX * 0.06 * tiltAmp);
+            const dy = rawDy * (1 - s1TiltY * 0.06 * tiltAmp);
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist > maxRad) continue;
+
+            // Organic dissolve threshold
+            if (alphaWeight < 0.99 && hash2D(c, r) > alphaWeight) continue;
+
+            const normD = dist / maxRad;
+            const angle = Math.atan2(dy, dx);
+            const dirRipple = (dx * s1TiltX + dy * s1TiltY) * 0.14 * tiltAmp;
+            const ripple = 0.5 + 0.5 * Math.sin(dist * 0.85 - globalTime * 1.25 + Math.cos(angle * 4) * 0.45 - dirRipple);
+            const rays = 0.5 + 0.5 * Math.cos(angle * 8 + globalTime * 0.22 + s1TiltX * 0.55 * tiltAmp);
+            const counterPetal = 0.5 + 0.5 * Math.cos(angle * 8 - globalTime * 0.16 - s1TiltY * 0.45 * tiltAmp);
+
+            // Crisp candle core + 8-fold lotus ring + beaded halo + lace rim
+            const coreGlow = Math.exp(-normD * normD * 8.5);
+            const innerLotus = Math.exp(-Math.pow(normD - (0.37 + 0.065 * counterPetal), 2) * 95) * (0.58 + 0.42 * counterPetal);
+            const midRing = Math.exp(-Math.pow(normD - 0.64, 2) * 110) * (0.52 + 0.48 * ripple);
+            const outerRim = Math.exp(-Math.pow(normD - (0.87 + 0.055 * rays), 2) * 125) * (0.48 + 0.52 * rays);
+            const radialSpokes = Math.pow(rays, 4.0) * Math.exp(-normD * 1.35) * 0.46;
+
+            const lum = clamp(coreGlow * 1.25 + innerLotus * 0.94 + midRing * 0.86 + outerRim * 0.74 + radialSpokes, 0, 1);
+            if (lum < 0.14) continue;
+
+            let ch = DENSITY_RAMP[Math.min(DENSITY_RAMP.length - 1, Math.floor(lum * (DENSITY_RAMP.length - 1)))];
+            if (dist < 1.35) {
+              ch = '✦';
+            } else if ((innerLotus > 0.78 && counterPetal > 0.86) || (outerRim > 0.72 && rays > 0.88)) {
+              ch = '✦';
+            } else if (coreGlow > 0.62 || (midRing > 0.62 && ripple > 0.68)) {
+              ch = '*';
+            } else if (innerLotus > 0.54 || outerRim > 0.52) {
+              ch = '+';
+            } else if (lum < 0.28) {
+              ch = '·';
+            }
+
+            const warmth = clamp(lum * 0.88 + coreGlow * 0.32 + (rays - counterPetal) * 0.10, 0, 1);
+            const red = Math.round(lerp(94, 255, warmth));
+            const green = Math.round(lerp(168, 228, warmth));
+            const blue = Math.round(lerp(130, 174, Math.pow(warmth, 1.15)));
+            const cellAlpha = clamp(0.30 + lum * 0.70, 0, 1) * alphaWeight;
+
+            setCell(c, r, ch, red, green, blue, cellAlpha, 2);
+          }
+        }
+      }
+
+      // =========================================================================
+      // 6. Scene 2 — 22° Elevated Raycast Tree, Growth Reveal & Under-Tree Gifts
+      // =========================================================================
+      let treeAngle = 0.45;
+      let treeVelocity = 0.20;
+      const baseSpinSpeed = prefersReducedMotion ? 0.06 : 0.20;
+
+      let scene2Elapsed = 0;
+      let starIgnited = false;
+      let starFlash = 0;
+      const litOrnaments = new Set();
+      let giftSparked = [false, false, false];
+      const giftBounceY = [0, 0, 0];
+      const giftBounceVel = [0, 0, 0];
+      const giftFlash = [0, 0, 0];
+      const _starHit = { x: 0, y: 0, r: 28, active: false };
+      const _giftHits = [
+        { x: 0, y: 0, r: 24, active: false },
+        { x: 0, y: 0, r: 24, active: false },
+        { x: 0, y: 0, r: 24, active: false }
+      ];
+
+      const TREE_TIERS = [
+        { yTop: 0.96, yBot: 0.48, rBase: 0.25, boughs: 5 },
+        { yTop: 0.68, yBot: 0.16, rBase: 0.41, boughs: 6 },
+        { yTop: 0.38, yBot: -0.14, rBase: 0.56, boughs: 7 },
+        { yTop: 0.08, yBot: -0.42, rBase: 0.70, boughs: 8 },
+        { yTop: -0.20, yBot: -0.70, rBase: 0.84, boughs: 9 }
+      ].map((tr) => {
+        const hSpan = tr.yTop - tr.yBot;
+        const slope = (tr.rBase * 0.86) / hSpan;
+        return {
+          ...tr,
+          invHSpan: 1 / hSpan,
+          invHyp: 1 / Math.sqrt(1 + slope * slope)
+        };
+      });
+
+      // 3 decorative 3D ASCII gift boxes resting cleanly outside the spinning bough skirt (y = -1.0)
+      const UNDER_GIFTS = [
+        {
+          x: -0.74, z: 0.70, hw: 0.155, hh: 0.14, hd: 0.145, yaw: 0.25,
+          delay: 6.00,
+          boxCol: [214, 102, 82], shCol: [94, 38, 34], ribCol: [255, 228, 156]
+        },
+        {
+          x: 0.74, z: 0.70, hw: 0.145, hh: 0.125, hd: 0.135, yaw: -0.24,
+          delay: 7.25,
+          boxCol: [238, 198, 132], shCol: [118, 84, 46], ribCol: [228, 112, 88]
+        },
+        {
+          x: 0.18, z: 0.94, hw: 0.115, hh: 0.105, hd: 0.115, yaw: 0.12,
+          delay: 8.50,
+          boxCol: [92, 168, 122], shCol: [36, 78, 56], ribCol: [255, 232, 166]
+        }
+      ].map((g) => ({
+        ...g,
+        cosYaw: Math.cos(g.yaw),
+        sinYaw: Math.sin(g.yaw)
+      }));
+
+      // Reusable scratch objects for zero-GC raymarching
+      const _foliageRes = { d: 99, tier: 0, phi: 0, rXZ: 0 };
+      const _treeRes = { d: 99, mat: 1, tier: 0, phi: 0, giftIdx: -1, giftIsBow: false, giftLx: 0, giftLy: 0, giftLz: 0 };
+      const _treeNorm = { nx: 0, ny: 0, nz: 1 };
+
+      function softEaseOutBack(t) {
+        if (t <= 0) return 0;
+        if (t >= 1) return 1;
+        const c1 = 1.05;
+        const c3 = c1 + 1;
+        return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+      }
+
+      function evalTreeFoliageSDF(px, py, pz, angle) {
+        const rXZ = Math.sqrt(px * px + pz * pz);
+        // Fast conservative cylinder early-out outside tree canopy + normal probe margin
+        if (rXZ > 0.88 || py > 1.00 || py < -0.74) {
+          const mx = rXZ > 0.855 ? rXZ - 0.855 : 0;
+          const my = py > 0.975 ? py - 0.975 : (py < -0.715 ? -0.715 - py : 0);
+          _foliageRes.d = (mx > 0 && my > 0) ? Math.sqrt(mx * mx + my * my) : (mx > my ? mx : my);
+          _foliageRes.tier = 0;
+          _foliageRes.phi = 0;
+          _foliageRes.rXZ = rXZ;
+          return _foliageRes;
+        }
+
+        const phi = Math.atan2(px, pz) + angle;
+        let bestD = 99;
+        let bestTier = 0;
+
+        for (let t = 0; t < TREE_TIERS.length; t++) {
+          const tr = TREE_TIERS[t];
+          const dVert = Math.max(py - tr.yTop, tr.yBot - py);
+          if (dVert - 0.015 >= bestD) continue;
+
+          const clampedH = clamp((tr.yTop - py) * tr.invHSpan, 0, 1);
+          const coneR = tr.rBase * (0.14 + 0.86 * clampedH);
+          const scallop = 0.87 + 0.13 * Math.cos(phi * tr.boughs + t * 1.25);
+          const dSide = (rXZ - coneR * scallop) * tr.invHyp;
+          const dTier = Math.max(dSide, dVert) - 0.015;
+          if (dTier < bestD) {
+            bestD = dTier;
+            bestTier = t;
+          }
+        }
+        _foliageRes.d = bestD;
+        _foliageRes.tier = bestTier;
+        _foliageRes.phi = phi;
+        _foliageRes.rXZ = rXZ;
+        return _foliageRes;
+      }
+
+      function evalTreeSceneSDF(px, py, pz, angle, starCos, starSin, revealY, giftScales, hasGifts) {
+        const foliage = evalTreeFoliageSDF(px, py, pz, angle);
+        let dMin = Math.max(foliage.d, py - revealY);
+        let mat = 1;
+        let giftIdx = -1;
+        let giftIsBow = false;
+        let giftLx = 0, giftLy = 0, giftLz = 0;
+
+        // Trunk cylinder (py -1.0 .. -0.68)
+        const rXZ = foliage.rXZ;
+        const dTrunk = Math.max(rXZ - 0.115, Math.max(py + 0.68, -1.0 - py), py - revealY);
+        if (dTrunk < dMin) {
+          dMin = dTrunk;
+          mat = 2;
+        }
+
+        // 3D Crown Star at apex (0, 1.11, 0)
+        const sy = py - 1.11;
+        if (sy > -0.34 && sy < 0.34 && rXZ < 0.34) {
+          const sx = px * starCos + pz * starSin;
+          const sz = -px * starSin + pz * starCos;
+          const starBox = Math.sqrt(sx * sx + sy * sy + sz * sz);
+          if (starBox < 0.34) {
+            const absX = Math.abs(sx);
+            const absY = Math.abs(sy);
+            const absZ2 = Math.abs(sz) * 2.2;
+            const spike1 = Math.max(absX * 0.45 + absY * 1.35, absZ2) - 0.13;
+            const spike2 = Math.max(absY * 0.45 + absX * 1.35, absZ2) - 0.13;
+            const dStar = Math.max(Math.min(starBox - 0.075, Math.min(spike1, spike2)), py - revealY);
+            if (dStar < dMin) {
+              dMin = dStar;
+              mat = 3;
+            }
+          }
+        }
+
+        // Under-tree sequential 3D gift boxes resting cleanly on snow floor (y = -1.0)
+        if (hasGifts) {
+          for (let i = 0; i < UNDER_GIFTS.length; i++) {
+            const sc = giftScales[i];
+            if (sc <= 0.02) continue;
+            const g = UNDER_GIFTS[i];
+            const dx = px - g.x;
+            const dz = pz - g.z;
+            // Conservative Chebyshev bound keeps SDF continuous for raymarching and normals
+            const dApprox = Math.max(Math.abs(dx) - 0.23, Math.abs(dz) - 0.23, py + 0.42);
+            if (dApprox >= dMin) continue;
+
+            const lx = dx * g.cosYaw - dz * g.sinYaw;
+            const lz = dx * g.sinYaw + dz * g.cosYaw;
+            const hw = g.hw * sc;
+            const hh = g.hh * sc;
+            const hd = g.hd * sc;
+            const ly = py - (-1.0 + hh + 0.003 + giftBounceY[i]);
+
+            const dBody = sdBox3D(lx, ly, lz, hw, hh, hd) - 0.003;
+            const dLid = sdBox3D(lx, ly - hh * 0.72, lz, hw * 1.07, hh * 0.28, hd * 1.07) - 0.003;
+            const dBox = dBody < dLid ? dBody : dLid;
+
+            const by = ly - hh - 0.016 * sc;
+            const dBowCenter = Math.sqrt(lx * lx + by * by + lz * lz) - 0.025 * sc;
+            const bLx = Math.abs(lx) - 0.030 * sc;
+            const dBowWing = Math.sqrt(bLx * bLx + (by - 0.004 * sc) * (by - 0.004 * sc) + lz * lz * 1.8) - 0.020 * sc;
+            const bowDist = dBowCenter < dBowWing ? dBowCenter : dBowWing;
+            const isBowHit = bowDist < dBox;
+            const dGift = isBowHit ? bowDist : dBox;
+
+            if (dGift < dMin) {
+              dMin = dGift;
+              mat = 4;
+              giftIdx = i;
+              giftIsBow = isBowHit;
+              giftLx = lx / (hw || 1);
+              giftLy = ly / (hh || 1);
+              giftLz = lz / (hd || 1);
+            }
+          }
+        }
+
+        _treeRes.d = dMin;
+        _treeRes.mat = mat;
+        _treeRes.tier = foliage.tier;
+        _treeRes.phi = foliage.phi;
+        _treeRes.giftIdx = giftIdx;
+        _treeRes.giftIsBow = giftIsBow;
+        _treeRes.giftLx = giftLx;
+        _treeRes.giftLy = giftLy;
+        _treeRes.giftLz = giftLz;
+        return _treeRes;
+      }
+
+      // 4-tap tetrahedral gradient (33% fewer SDF evaluations than 6-tap finite differences)
+      function estimateTreeNormal(px, py, pz, angle, starCos, starSin, revealY, giftScales, hasGifts, eps = 0.016) {
+        const e = eps;
+        const d1 = evalTreeSceneSDF(px + e, py - e, pz - e, angle, starCos, starSin, revealY, giftScales, hasGifts).d;
+        const d2 = evalTreeSceneSDF(px - e, py - e, pz + e, angle, starCos, starSin, revealY, giftScales, hasGifts).d;
+        const d3 = evalTreeSceneSDF(px - e, py + e, pz - e, angle, starCos, starSin, revealY, giftScales, hasGifts).d;
+        const d4 = evalTreeSceneSDF(px + e, py + e, pz + e, angle, starCos, starSin, revealY, giftScales, hasGifts).d;
+        const dx = d1 - d2 - d3 + d4;
+        const dy = -d1 - d2 + d3 + d4;
+        const dz = -d1 + d2 - d3 + d4;
+        const len = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
+        _treeNorm.nx = dx / len;
+        _treeNorm.ny = dy / len;
+        _treeNorm.nz = dz / len;
+        return _treeNorm;
+      }
+
+      function stampScene2TreeToGrid(alphaWeight, dt, globalTime) {
+        if (alphaWeight < 0.01) return;
+        treeHitMask.fill(0);
+
+        if (currentScene === 2) {
+          scene2Elapsed += dt;
+
+          if (prefersReducedMotion) {
+            if (s2TypedCount !== S2_POEM_CHARS.length) {
+              s2TypedCount = S2_POEM_CHARS.length;
+              s2PoemTypedEl.textContent = S2_POEM_TEXT;
+              s2PoemGhostEl.textContent = '';
+            }
+          } else {
+            const nextCount = clamp(Math.floor((scene2Elapsed - 0.65) / 0.075), 0, S2_POEM_CHARS.length);
+            if (nextCount !== s2TypedCount) {
+              s2TypedCount = nextCount;
+              s2PoemTypedEl.textContent = S2_POEM_CHARS.slice(0, nextCount).join('');
+              s2PoemGhostEl.textContent = S2_POEM_CHARS.slice(nextCount).join('');
+            }
+          }
+
+          // Show 'tiếp tục thui ›' only after tree, all 3 gifts, and the poem finish appearing
+          const lastGift = UNDER_GIFTS[UNDER_GIFTS.length - 1];
+          const allGiftsDoneTime = prefersReducedMotion ? 1.85 : (lastGift.delay + 1.25 + 0.30);
+          if (!s2CueShown && scene2Elapsed >= allGiftsDoneTime && s2TypedCount >= S2_POEM_CHARS.length) {
+            s2CueShown = true;
+            btnToGame.classList.remove('is-hidden');
+            btnToGame.disabled = false;
+            btnToGame.setAttribute('aria-hidden', 'false');
+          }
+        }
+
+        if (!pointerDown) {
+          treeAngle += treeVelocity * dt;
+          treeVelocity = lerp(treeVelocity, baseSpinSpeed, Math.min(1, dt * 1.35));
+        }
+
+        for (let i = treeWaves.length - 1; i >= 0; i--) {
+          treeWaves[i].life += dt;
+          if (treeWaves[i].life >= treeWaves[i].maxLife) {
+            swapPop(treeWaves, i);
+          }
+        }
+
+        const aspect = cellW / cellH;
+        const centerCol = cols * 0.5;
+        // Nudged upward so snow floor & under-tree gift boxes sit clearly above the bottom poem
+        const centerRow = rows * 0.39;
+        const scaleRows = Math.max(24, Math.min(rows * 0.61, (cols * aspect) * 1.12));
+
+        const minC = Math.max(0, Math.floor(centerCol - (scaleRows * 0.80) / aspect));
+        const maxC = Math.min(cols - 1, Math.ceil(centerCol + (scaleRows * 0.80) / aspect));
+        const minR = Math.max(0, Math.floor(centerRow - scaleRows * 0.54));
+        const maxR = Math.min(rows - 1, Math.ceil(centerRow + scaleRows * 0.68));
+
+        // 22-degree elevated camera looking slightly downward at the tree & gifts
+        const pitch = 22 * (Math.PI / 180);
+        const cosP = Math.cos(pitch);
+        const sinP = Math.sin(pitch);
+        const camDist = 3.75;
+        const targetY = 0.04;
+        const camX = 0;
+        const camY = targetY + camDist * sinP;
+        const camZ = camDist * cosP;
+        const fovScale = 0.68;
+
+        // Pure ASCII upward growth progress + ~2.5s garland & ornament lighting choreography
+        const growDur = prefersReducedMotion ? 0.75 : 3.45;
+        const growT = clamp(scene2Elapsed / growDur, 0, 1);
+        const easeGrow = 1 - Math.pow(1 - growT, 1.65);
+        const revealY = lerp(-1.02, 1.32, easeGrow);
+
+        const garlandStart = prefersReducedMotion ? 0.45 : 3.45;
+        const garlandDur = prefersReducedMotion ? 0.35 : 1.40;
+        const garlandProg = clamp((scene2Elapsed - garlandStart) / garlandDur, 0, 1);
+        const garlandEase = 1 - Math.pow(1 - garlandProg, 1.35);
+        const garlandRevealY = lerp(-0.68, 0.90, garlandEase);
+
+        const ornStart = prefersReducedMotion ? 0.65 : 4.55;
+        const ornDur = prefersReducedMotion ? 0.35 : 1.40;
+        const ornProg = clamp((scene2Elapsed - ornStart) / ornDur, 0, 1);
+
+        // Crown Star projected screen hitbox & flash decay
+        if (starFlash > 0) starFlash = Math.max(0, starFlash - dt * 0.95);
+        {
+          const svy = 1.11 - camY;
+          const svz = 0 - camZ;
+          const sProjUp = svy * cosP - svz * sinP;
+          const sProjFwd = Math.max(1.2, -(svy * sinP + svz * cosP));
+          _starHit.x = width * 0.5;
+          _starHit.y = gridOffsetY + (centerRow - (sProjUp / (sProjFwd * fovScale)) * scaleRows) * cellH;
+          _starHit.r = Math.max(26, scaleRows * cellH * 0.13);
+          _starHit.active = currentScene === 2 && growT >= 0.92;
+        }
+
+        if (currentScene === 2 && growT >= 0.96 && !starIgnited) {
+          starIgnited = true;
+          AudioEngine.chimeSparkle();
+          spawnBurst(_starHit.x, _starHit.y, 24, 'gold', 35);
+        }
+
+        // Gentle sequential pop-up + bounce spring physics for the 3 under-tree gift boxes
+        const giftScales = [0, 0, 0];
+        for (let i = 0; i < UNDER_GIFTS.length; i++) {
+          const g = UNDER_GIFTS[i];
+          const delay = prefersReducedMotion ? i * 0.35 + 0.75 : g.delay;
+          const popDur = prefersReducedMotion ? 0.4 : 1.25;
+          const p = clamp((scene2Elapsed - delay) / popDur, 0, 1);
+          giftScales[i] = softEaseOutBack(p);
+
+          if (giftFlash[i] > 0) giftFlash[i] = Math.max(0, giftFlash[i] - dt * 1.2);
+          if (Math.abs(giftBounceY[i]) > 0.0005 || Math.abs(giftBounceVel[i]) > 0.0005) {
+            giftBounceVel[i] += (-giftBounceY[i] * 92 - giftBounceVel[i] * 8.5) * dt;
+            giftBounceY[i] = clamp(giftBounceY[i] + giftBounceVel[i] * dt, -0.02, 0.22);
+            if (giftBounceY[i] < 0) {
+              giftBounceY[i] = 0;
+              giftBounceVel[i] = Math.abs(giftBounceVel[i]) * 0.35;
+              if (giftBounceVel[i] < 0.06) giftBounceVel[i] = 0;
+            }
+          } else {
+            giftBounceY[i] = 0;
+            giftBounceVel[i] = 0;
+          }
+
+          const vy = (-1.0 + g.hh + giftBounceY[i]) - camY;
+          const vz = g.z - camZ;
+          const projUp = vy * cosP - vz * sinP;
+          const projFwd = Math.max(1.2, -(vy * sinP + vz * cosP));
+          const sx = width * 0.5 + (g.x / (projFwd * fovScale)) * scaleRows * cellH;
+          const sy = gridOffsetY + (centerRow - (projUp / (projFwd * fovScale)) * scaleRows) * cellH;
+
+          _giftHits[i].x = sx;
+          _giftHits[i].y = sy;
+          _giftHits[i].r = Math.max(24, scaleRows * cellH * g.hw * 1.45);
+          _giftHits[i].active = currentScene === 2 && p >= 0.85;
+
+          if (currentScene === 2 && p > 0.08 && !giftSparked[i]) {
+            giftSparked[i] = true;
+            AudioEngine.chimeSparkle();
+            spawnBurst(sx, sy, 14, 'gold', 34);
+          }
+        }
+
+        const hasGifts = giftScales[0] > 0.02 || giftScales[1] > 0.02 || giftScales[2] > 0.02;
+
+        // Music-box beat pulse + drag spin velocity boost for garlands
+        const musicPulse = AudioEngine.getBeatPulse();
+        const spinVelBoost = clamp((Math.abs(treeVelocity) - baseSpinSpeed) / 1.35, 0, 1);
+
+        // Side-angled key candle light (strong 3D highlight-midtone-shadow modeling)
+        const lx = 0.76, ly = 0.44, lz = 0.48;
+        const flx = -0.78, fly = -0.10, flz = 0.25;
+        const starCos = Math.cos(treeAngle * 0.5);
+        const starSin = Math.sin(treeAngle * 0.5);
+        const timeStep12 = Math.floor(globalTime * 12);
+        const timeStep20 = Math.floor(globalTime * 20);
+
+        // Tight bounding sphere enclosing tree, star, and under-tree gifts for instant empty-sky ray skip
+        const bsOcY = camY - 0.08;
+        const bsOcZ = camZ - 0.08;
+        const bsC = bsOcY * bsOcY + bsOcZ * bsOcZ - 2.9584; // R = 1.72, R^2 = 2.9584
+
+        for (let r = minR; r <= maxR; r++) {
+          const uvY = -(r - centerRow) / scaleRows;
+          for (let c = minC; c <= maxC; c++) {
+            if (alphaWeight < 0.99 && hash2D(c, r) > alphaWeight) continue;
+
+            const uvX = ((c - centerCol) * aspect) / scaleRows;
+
+            let rdx = uvX * fovScale;
+            let rdy = uvY * fovScale * cosP - sinP;
+            let rdz = -uvY * fovScale * sinP - cosP;
+            const rdLen = Math.sqrt(rdx * rdx + rdy * rdy + rdz * rdz);
+            rdx /= rdLen;
+            rdy /= rdLen;
+            rdz /= rdLen;
+
+            // Floor plane (y = -1.0) intersection
+            let tFloor = 999;
+            if (rdy < -0.02) {
+              const tf = (-1.0 - camY) / rdy;
+              if (tf > 0.5) {
+                const fx = camX + rdx * tf;
+                const fz = camZ + rdz * tf;
+                if (fx * fx + fz * fz <= 2.45) {
+                  tFloor = tf;
+                }
+              }
+            }
+
+            // Bounding-sphere intersection skips ~50% empty-margin rays without marching SDF
+            const bsB = bsOcY * rdy + bsOcZ * rdz;
+            const bsDisc = bsB * bsB - bsC;
+
+            let hit = false;
+            let hitPx = 0, hitPy = 0, hitPz = 0;
+            let hitMat = 1, hitTier = 0, hitPhi = 0;
+            let hitGiftIdx = -1, hitGiftIsBow = false, hitGiftLx = 0, hitGiftLy = 0, hitGiftLz = 0;
+
+            if (bsDisc >= 0) {
+              const sqrtDisc = Math.sqrt(bsDisc);
+              let t = Math.max(1.90, -bsB - sqrtDisc);
+              const tMax = Math.min(5.6, tFloor + 0.01, -bsB + sqrtDisc);
+
+              for (let step = 0; step < 32; step++) {
+                if (t > tMax) break;
+                const px = camX + rdx * t;
+                const py = camY + rdy * t;
+                const pz = camZ + rdz * t;
+
+                const res = evalTreeSceneSDF(px, py, pz, treeAngle, starCos, starSin, revealY, giftScales, hasGifts);
+                const epsHit = res.mat === 4 ? 0.005 : 0.015;
+                if (res.d < epsHit) {
+                  hit = true;
+                  hitPx = px; hitPy = py; hitPz = pz;
+                  hitMat = res.mat;
+                  hitTier = res.tier;
+                  hitPhi = res.phi;
+                  hitGiftIdx = res.giftIdx;
+                  hitGiftIsBow = res.giftIsBow;
+                  hitGiftLx = res.giftLx;
+                  hitGiftLy = res.giftLy;
+                  hitGiftLz = res.giftLz;
+                  break;
+                }
+                t += Math.max(0.008, res.d * 0.90);
+              }
+            }
+
+            if (hit) {
+              if (hitMat === 1 || hitMat === 2) {
+                treeHitMask[r * cols + c] = 1;
+              }
+              const px = hitPx, py = hitPy, pz = hitPz;
+              const norm = estimateTreeNormal(px, py, pz, treeAngle, starCos, starSin, revealY, giftScales, hasGifts, hitMat === 4 ? 0.006 : 0.016);
+
+              // Rising golden ASCII frontier while the tree grows upward
+              const onGrowFrontier = growT < 0.99 && hitMat !== 4 && Math.abs(py - revealY) < 0.085;
+              if (onGrowFrontier) {
+                const sparkCh = hash2D(c + timeStep12, r) > 0.45 ? '✦' : '*';
+                setCell(c, r, sparkCh, 255, 238, 186, 0.96 * alphaWeight, 4);
+                continue;
+              }
+
+              // Even warm golden ring gliding cleanly across the 2D tree foliage
+              let waveBoost = 0;
+              for (let w = 0; w < treeWaves.length; w++) {
+                const tw = treeWaves[w];
+                const dxw = (c - tw.c) * aspect;
+                const dyw = r - tw.r;
+                const wDist = Math.sqrt(dxw * dxw + dyw * dyw);
+                const diff = wDist - (1.2 + tw.life * 16.5);
+                const band = Math.exp(-diff * diff * 0.09) * (1 - tw.life / tw.maxLife);
+                if (band > waveBoost) waveBoost = band;
+              }
+
+              // Mat 4: Under-tree 3D ASCII Gift Box
+              if (hitMat === 4 && hitGiftIdx >= 0) {
+                const g = UNDER_GIFTS[hitGiftIdx];
+                const gFlash = giftFlash[hitGiftIdx] * 0.35;
+                const ndotl = clamp(norm.nx * lx + norm.ny * ly + norm.nz * lz, 0, 1);
+                const isTop = norm.ny > 0.65;
+                const isBow = hitGiftIsBow;
+                const isRibbon = isBow ||
+                  (Math.abs(hitGiftLx) < 0.22 && (Math.abs(hitGiftLz) > 0.72 || isTop)) ||
+                  (Math.abs(hitGiftLz) < 0.22 && (Math.abs(hitGiftLx) > 0.72 || isTop));
+
+                if (isRibbon) {
+                  const rLum = clamp(0.42 + ndotl * 0.58 + (isTop ? 0.15 : 0) + gFlash, 0.35, 1.0);
+                  const rCh = isBow ? '✦' : (rLum > 0.72 ? '╬' : (rLum > 0.48 ? '═' : ':'));
+                  setCell(
+                    c,
+                    r,
+                    rCh,
+                    Math.round(lerp(g.ribCol[0] * 0.55, g.ribCol[0], rLum)),
+                    Math.round(lerp(g.ribCol[1] * 0.55, g.ribCol[1], rLum)),
+                    Math.round(lerp(g.ribCol[2] * 0.55, g.ribCol[2], rLum)),
+                    0.96 * alphaWeight,
+                    3
+                  );
+                } else {
+                  const gView = Math.abs(norm.nx * rdx + norm.ny * rdy + norm.nz * rdz);
+                  const gRim = Math.pow(1 - clamp(gView, 0, 1), 2.2) * 0.24;
+                  const gSpec = Math.pow(ndotl, 6) * 0.28;
+                  const bLum = clamp(0.18 + ndotl * 0.78 + (isTop ? 0.16 : 0) + gFlash * 0.7 + gRim + gSpec, 0.18, 1.0);
+                  let bCh = ':';
+                  if (bLum > 0.78) bCh = '@';
+                  else if (bLum > 0.62) bCh = '#';
+                  else if (bLum > 0.44) bCh = '+';
+                  else if (bLum > 0.26) bCh = '=';
+                  setCell(
+                    c,
+                    r,
+                    bCh,
+                    Math.round(lerp(Math.max(42, g.shCol[0] + 10), Math.min(255, g.boxCol[0] + 16), bLum)),
+                    Math.round(lerp(Math.max(48, g.shCol[1] + 10), Math.min(255, g.boxCol[1] + 16), bLum)),
+                    Math.round(lerp(Math.max(52, g.shCol[2] + 10), Math.min(255, g.boxCol[2] + 16), bLum)),
+                    0.96 * alphaWeight,
+                    3
+                  );
+                }
+                continue;
+              }
+
+              if (hitMat === 3) {
+                // Crown Star: bright pulsing golden highlight (+ firework shimmer on tap)
+                const ndotl = Math.max(0.35, norm.nx * lx + norm.ny * ly + norm.nz * lz);
+                const pulse = 0.86 + 0.14 * Math.sin(globalTime * 2.4) + starFlash * 0.3 + musicPulse * 0.14;
+                const lum = clamp(ndotl * pulse + 0.25, 0.45, 1.0);
+                const ch = (lum > 0.86 || starFlash > 0.3) ? '✦' : (lum > 0.65 ? '@' : '*');
+                setCell(c, r, ch, 255, Math.round(lerp(238, 252, starFlash)), Math.round(lerp(184, 224, starFlash)), (0.85 + lum * 0.15) * alphaWeight, 4);
+                continue;
+              }
+
+              if (hitMat === 2) {
+                // Trunk cylinder shaded cleanly under bottom bough shadow
+                const ndotl = Math.max(0, norm.nx * lx + norm.nz * lz);
+                const underBoughShadow = py > -0.74 ? 0.42 : 0.92;
+                const lum = clamp((0.30 + ndotl * 0.70) * underBoughShadow, 0.24, 1.0);
+                const tChars = ':;|#';
+                const ch = tChars[Math.min(tChars.length - 1, Math.floor(lum * tChars.length))];
+                setCell(
+                  c,
+                  r,
+                  ch,
+                  Math.round(lerp(112, 186, lum)),
+                  Math.round(lerp(76, 130, lum)),
+                  Math.round(lerp(58, 94, lum)),
+                  0.92 * alphaWeight,
+                  2
+                );
+                continue;
+              }
+
+              // Mat 1: Conifer foliage with sculptural 3D overhang shadows, directional rim & garlands
+              const ndotl = Math.max(0, norm.nx * lx + norm.ny * ly + norm.nz * lz);
+              const fill = Math.max(0, norm.nx * flx + norm.ny * fly + norm.nz * flz) * 0.10;
+              const viewDot = Math.abs(norm.nx * rdx + norm.ny * rdy + norm.nz * rdz);
+              const rim = Math.pow(1 - clamp(viewDot, 0, 1), 2.5) * clamp(norm.nx * 0.55 + 0.45, 0.12, 1.0) * 0.36;
+
+              // Crisp tier-to-tier overhang shadow right beneath upper cone rim + bough-valley AO
+              let ao = 1.0;
+              if (hitTier > 0) {
+                const distBelowUpper = TREE_TIERS[hitTier - 1].yBot - py;
+                if (distBelowUpper >= -0.04 && distBelowUpper < 0.20) {
+                  ao = lerp(0.18, 1.0, clamp((distBelowUpper + 0.04) / 0.24, 0, 1));
+                }
+              }
+              const boughFold = 0.78 + 0.22 * Math.cos(hitPhi * TREE_TIERS[hitTier].boughs + hitTier * 1.25);
+
+              // Helical twin golden light garlands spiraling up from base (-0.66) to crown
+              const phi = hitPhi;
+              const gWave1 = Math.abs(Math.sin(py * 6.8 + phi));
+              const gWave2 = Math.abs(Math.sin(py * 6.8 + phi + Math.PI * 0.5));
+              const gDist = Math.min(gWave1, gWave2);
+              const garlandActive = garlandProg > 0 && py <= garlandRevealY;
+              const isGarland = garlandActive && gDist < 0.16 && py > -0.66;
+              const isGarlandTip = isGarland && garlandProg < 0.995 && (garlandRevealY - py) < 0.11;
+              const garlandSpill = garlandActive ? (Math.exp(-gDist * gDist * 18) * (isGarlandTip ? 0.85 : 0.42)) : 0;
+
+              // Crisp 3D jewel-toned round ornament bulbs hanging intact in the gaps between garlands
+              const uWrap = (phi / (Math.PI * 2)) * 16 + 100;
+              const vWrap = (py + 1.0) * 7.5;
+              const uCell = Math.floor(uWrap);
+              const vCell = Math.floor(vWrap);
+              const ornSeed = hash2D(uCell, vCell);
+              const phiCenter = ((uCell + 0.5 - 100) / 16) * (Math.PI * 2);
+              const pyCenter = (vCell + 0.5) / 7.5 - 1.0;
+              const gDistCenter = Math.min(
+                Math.abs(Math.sin(pyCenter * 6.8 + phiCenter)),
+                Math.abs(Math.sin(pyCenter * 6.8 + phiCenter + Math.PI * 0.5))
+              );
+              const surfR = Math.sqrt(px * px + pz * pz);
+              const worldDu = (uWrap - uCell - 0.5) * ((Math.PI * 2 * Math.max(0.18, surfR)) / 16);
+              const worldDv = (vWrap - vCell - 0.5) / 7.5;
+              const ornRad = Math.sqrt(worldDu * worldDu + worldDv * worldDv) / 0.062;
+              const ou = clamp(worldDu / 0.062, -1, 1);
+              const ov = clamp(worldDv / 0.062, -1, 1);
+              const isOrnZone = ornSeed > 0.72 && pyCenter > -0.60 && pyCenter < 0.74 && pz > -0.05 && gDistCenter > 0.18;
+              const ornOrder = hash2D(uCell + 19, vCell + 43) * 0.88;
+              const isOrnActive = isOrnZone && ornProg > 0 && ornProg >= ornOrder;
+              const isOrnament = isOrnActive && ornRad < 0.88;
+              const isOrnHalo = isOrnActive && ornRad >= 0.88 && ornRad < 1.22;
+
+              const starSpill = Math.exp(-Math.pow(py - 0.96, 2) * 14) * (0.42 + starFlash * 0.45);
+
+              if (isGarland) {
+                const twinkle = 0.62 + 0.30 * Math.sin(globalTime * 2.1 - py * 6 + phi) + musicPulse * 0.28 + spinVelBoost * 0.34;
+                const gLum = isGarlandTip
+                  ? 1.0
+                  : clamp((0.36 + ndotl * 0.64) * twinkle + waveBoost * 0.4 + musicPulse * 0.16 + spinVelBoost * 0.22, 0.32, 1.0);
+                const gCh = (isGarlandTip || gLum > 0.78) ? '✦' : (gLum > 0.54 ? '*' : '•');
+                setCell(
+                  c,
+                  r,
+                  gCh,
+                  255,
+                  Math.round(lerp(196, 252, gLum)),
+                  Math.round(lerp(108, 214, gLum)),
+                  (isGarlandTip ? 0.98 : (0.74 + gLum * 0.26)) * alphaWeight,
+                  3
+                );
+                if (currentScene === 2 && isGarlandTip && hash2D(c + timeStep20, r) > 0.94) {
+                  spawnBurst(gridOffsetX + c * cellW + cellW * 0.5, gridOffsetY + r * cellH + cellH * 0.5, 1, 'gold', 24, true);
+                }
+                continue;
+              }
+
+              if (isOrnament) {
+                const popAge = clamp((ornProg - ornOrder) / 0.14, 0, 1);
+                const popFlare = Math.sin(popAge * Math.PI);
+                const onz = Math.sqrt(Math.max(0.06, 1 - ornRad * ornRad));
+                const oSpec = Math.pow(clamp(ou * 0.54 + ov * 0.48 + onz * 0.68, 0, 1), 6);
+                const oLit = clamp(0.24 + ou * 0.42 + ov * 0.34 + onz * 0.42 + popFlare * 0.50 + musicPulse * 0.18, 0.15, 1.0);
+
+                // Jewel palette: Ruby Crimson, Warm Amber-Gold, or Ice-Sapphire
+                let hiR = 255, hiG = 216, hiB = 96;
+                let shR = 122, shG = 72, shB = 18;
+                let burstTone = 'gold';
+                if (ornSeed > 0.905) {
+                  hiR = 255; hiG = 78; hiB = 92;
+                  shR = 112; shG = 18; shB = 32;
+                  burstTone = 'rose';
+                } else if (ornSeed > 0.815) {
+                  hiR = 114; hiG = 228; hiB = 255;
+                  shR = 28; shG = 82; shB = 124;
+                  burstTone = 'ice';
+                }
+
+                const ornKey = (uCell << 8) | (vCell & 255);
+                if (currentScene === 2 && !litOrnaments.has(ornKey) && ornRad < 0.36) {
+                  litOrnaments.add(ornKey);
+                  const ox = gridOffsetX + c * cellW + cellW * 0.5;
+                  const oy = gridOffsetY + r * cellH + cellH * 0.5;
+                  spawnBurst(ox, oy, 6, burstTone, 36, true);
+                }
+
+                let oCh = '●';
+                if (popFlare > 0.45 && ornRad < 0.38) oCh = '✦';
+                else if (oSpec > 0.46) oCh = '✦';
+                else if (oLit > 0.78) oCh = '◉';
+                else if (oLit > 0.40) oCh = '●';
+                else oCh = '◦';
+
+                const specMix = clamp(oSpec * 1.45 + popFlare * 0.55, 0, 1);
+                const oR = Math.round(lerp(lerp(shR, hiR, oLit), 255, specMix));
+                const oG = Math.round(lerp(lerp(shG, hiG, oLit), 250, specMix));
+                const oB = Math.round(lerp(lerp(shB, hiB, oLit), 232, specMix));
+                setCell(c, r, oCh, oR, oG, oB, clamp(0.88 + oLit * 0.12, 0, 1) * alphaWeight, 4);
+                continue;
+              }
+
+              // Crisp high-contrast 3-zone chiaroscuro + dark bulb halo + moonlight silhouette rim
+              const rawShade = clamp(Math.pow(clamp((ndotl * 0.96 + fill) * ao * boughFold, 0, 1), 1.16) + rim * 0.34, 0, 1);
+              const backRim = Math.pow(1 - clamp(viewDot, 0, 1), 2.3) * clamp(0.68 - norm.nx * 0.55, 0.22, 1.0);
+              let bandAlpha = 0.88;
+              let ch = ':';
+              let baseR = 26, baseG = 66, baseB = 72;
+
+              if (rawShade > 0.50) {
+                const tHi = clamp((rawShade - 0.50) / 0.50, 0, 1);
+                bandAlpha = 0.96 + tHi * 0.04;
+                ch = tHi > 0.55 ? '@' : (tHi > 0.24 ? '#' : '%');
+                baseR = Math.round(lerp(166, 244, tHi));
+                baseG = Math.round(lerp(234, 255, tHi));
+                baseB = Math.round(lerp(150, 196, tHi));
+              } else if (rawShade >= 0.23) {
+                const tMid = (rawShade - 0.23) / 0.27;
+                bandAlpha = 0.86 + tMid * 0.08;
+                ch = tMid > 0.64 ? '*' : (tMid > 0.30 ? '+' : '=');
+                baseR = Math.round(lerp(48, 102, tMid));
+                baseG = Math.round(lerp(134, 186, tMid));
+                baseB = Math.round(lerp(86, 122, tMid));
+              } else {
+                const tSh = rawShade / 0.23;
+                bandAlpha = 0.80 + tSh * 0.08;
+                ch = tSh > 0.56 ? ';' : (tSh > 0.22 ? ':' : '-');
+                baseR = Math.round(lerp(20, 38, tSh));
+                baseG = Math.round(lerp(52, 82, tSh));
+                baseB = Math.round(lerp(60, 86, tSh));
+              }
+
+              // Dark outline ring around each lit bulb so it pops cleanly over bright needles
+              if (isOrnHalo) {
+                baseR = Math.round(baseR * 0.42);
+                baseG = Math.round(baseG * 0.46);
+                baseB = Math.round(baseB * 0.52);
+                ch = ':';
+              }
+
+              // Crisp cool moonlight contour along shadowed outer silhouette so it never merges into night sky
+              if (!isOrnHalo && backRim > 0.32 && rawShade < 0.36) {
+                const rimMix = clamp((backRim - 0.32) / 0.52, 0, 1);
+                baseR = Math.round(lerp(baseR, 146, rimMix * 0.82));
+                baseG = Math.round(lerp(baseG, 214, rimMix * 0.82));
+                baseB = Math.round(lerp(baseB, 214, rimMix * 0.85));
+                bandAlpha = Math.max(bandAlpha, 0.88 + rimMix * 0.10);
+                if (rimMix > 0.45 && rawShade < 0.23) ch = '+';
+                else if (rimMix > 0.20 && rawShade < 0.23) ch = ';';
+              }
+
+              const warmMix = isOrnHalo ? 0 : clamp((garlandSpill * (1.2 + musicPulse * 0.35 + spinVelBoost * 0.55) * (0.45 + rawShade * 0.55)) + starSpill, 0, 1);
+              if (warmMix > 0.52 && rawShade > 0.34) {
+                ch = warmMix > 0.74 ? '#' : '*';
+              }
+              let red = Math.round(lerp(baseR, 255, warmMix * 0.68));
+              let green = Math.round(lerp(baseG, 224, warmMix * 0.58));
+              let blue = Math.round(lerp(baseB, 140, warmMix * 0.36));
+
+              // Even golden canopy wave tinting
+              const goldWave = isOrnHalo ? 0 : clamp(waveBoost * 0.92, 0, 1);
+              if (goldWave > 0.12) {
+                red = Math.round(lerp(red, 255, goldWave * 0.88));
+                green = Math.round(lerp(green, 222, goldWave * 0.84));
+                blue = Math.round(lerp(blue, 118, goldWave * 0.72));
+                if (goldWave > 0.62 && rawShade > 0.18) {
+                  ch = '*';
+                }
+              }
+
+              setCell(c, r, ch, red, green, blue, clamp(bandAlpha + warmMix * 0.12 + goldWave * 0.14, 0, 1) * alphaWeight, 2);
+              continue;
+            }
+
+            // Analytical Snow Floor + Cast Tree & Gift Shadows
+            if (tFloor < 900) {
+              const fx = camX + rdx * tFloor;
+              const fz = camZ + rdz * tFloor;
+              const fDist = Math.sqrt(fx * fx + fz * fz);
+              const radialFade = clamp(1 - fDist / 1.56, 0, 1);
+
+              if (radialFade > 0.04) {
+                const shX = fx + 0.16;
+                const shZ = fz + 0.18;
+                const shadowDist = Math.sqrt(shX * shX + shZ * shZ);
+                let underShadow = shadowDist < 0.92 ? clamp(1 - shadowDist / 0.92, 0, 1) * 0.78 : 0;
+
+                // Subtle cast shadows from popped gift boxes
+                if (hasGifts) {
+                  for (let gi = 0; gi < UNDER_GIFTS.length; gi++) {
+                    if (giftScales[gi] > 0.2) {
+                      const g = UNDER_GIFTS[gi];
+                      const gdx = fx - (g.x - 0.06);
+                      const gdz = fz - (g.z - 0.06);
+                      const gShD = Math.sqrt(gdx * gdx + gdz * gdz);
+                      if (gShD < g.hw * 1.45 * giftScales[gi]) {
+                        underShadow = Math.max(underShadow, 0.72 * giftScales[gi]);
+                      }
+                    }
+                  }
+                }
+
+                const snowBright = clamp(radialFade * (1 - underShadow), 0, 1);
+                if (hash2D(c, r) < 0.45 + radialFade * 0.55) {
+                  const sCh = snowBright > 0.55 ? '·' : (snowBright > 0.25 ? '.' : ',');
+                  const warmSpill = Math.exp(-fDist * fDist * 2.2) * 0.32 * (1 - underShadow * 0.6);
+                  setCell(
+                    c,
+                    r,
+                    sCh,
+                    Math.round(lerp(130, 248, snowBright * 0.7 + warmSpill)),
+                    Math.round(lerp(148, 232, snowBright * 0.7 + warmSpill * 0.7)),
+                    Math.round(lerp(156, 206, snowBright * 0.7)),
+                    (0.28 + snowBright * 0.62) * alphaWeight,
+                    1
+                  );
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // =========================================================================
+      // 7. Scene 3 — 8 Clearer 3D-Shaded Snowflakes & Convergence Morph
+      // =========================================================================
+      const TARGET_STARS = 8;
+      let game = {
+        catcherX: width * 0.5,
+        targetCatcherX: width * 0.5,
+        caught: 0,
+        completed: false,
+        converging: false,
+        convergeT: 0,
+        morphed: false,
+        spawnTimer: 0,
+        items: [],
+        ripples: [],
+        convergeFlakes: []
+      };
+
+      // All 8 collectibles are crisp 3D-shaded crystalline snowflakes & ice stars
+      const fallingSpecs = [
+        { kind: 'flake', r: 244, g: 251, b: 255, midR: 176, midG: 208, midB: 232, shR: 78,  shG: 112, shB: 142 },
+        { kind: 'flake', r: 255, g: 243, b: 206, midR: 232, midG: 192, midB: 126, shR: 116, shG: 84,  shB: 48  },
+        { kind: 'star',  r: 234, g: 250, b: 245, midR: 150, midG: 204, midB: 190, shR: 62,  shG: 102, shB: 92  },
+        { kind: 'star',  r: 255, g: 234, b: 184, midR: 226, midG: 180, midB: 112, shR: 108, shG: 74,  shB: 42  }
+      ];
+
+      function updateGameProgressUI() {
+        const slots = [];
+        for (let i = 0; i < TARGET_STARS; i++) {
+          slots.push(i < game.caught ? '❄' : '·');
+        }
+        s3Progress.textContent = slots.join(' ');
+      }
+
+      function initGame() {
+        game = {
+          catcherX: width * 0.5,
+          targetCatcherX: width * 0.5,
+          caught: 0,
+          completed: false,
+          converging: false,
+          convergeT: 0,
+          morphed: false,
+          spawnTimer: 0.2,
+          items: [],
+          ripples: [],
+          convergeFlakes: []
+        };
+        s3Caption.textContent = '';
+        s3Caption.classList.remove('is-complete');
+        s3FooterHint.style.opacity = '1';
+        updateGameProgressUI();
+      }
+
+      function spawnFallingStar() {
+        const margin = Math.min(54, width * 0.12);
+        const spec = fallingSpecs[Math.floor(Math.random() * fallingSpecs.length)];
+        game.items.push({
+          x: margin + Math.random() * (width - margin * 2),
+          y: -28,
+          vy: (54 + Math.random() * 30) * (prefersReducedMotion ? 0.65 : 1),
+          swayPhase: Math.random() * Math.PI * 2,
+          swayAmp: 11 + Math.random() * 13,
+          spinOffset: Math.random() * Math.PI * 2,
+          spec
+        });
+      }
+
+      function stampStringCentered(colCenter, row, str, red, green, blue, alpha, prio = 3) {
+        const startC = Math.round(colCenter - str.length * 0.5);
+        for (let i = 0; i < str.length; i++) {
+          const ch = str[i];
+          if (ch !== ' ') {
+            setCell(startC + i, row, ch, red, green, blue, alpha, prio);
+          }
+        }
+      }
+
+      function rasterize3DSnowflakeOrStar(ic, ir, rot, sp, alphaWeight, aspect, scale = 1.0) {
+        if (sp.kind === 'flake') {
+          // Crisp 3D-shaded 6-branch crystalline snowflake (~7x7 micro-grid cells)
+          const radRows = 3.25 * scale;
+          const maxDC = Math.ceil(radRows / aspect) + 1;
+          const maxDR = Math.ceil(radRows) + 1;
+          for (let dr = -maxDR; dr <= maxDR; dr++) {
+            for (let dc = -maxDC; dc <= maxDC; dc++) {
+              const sx = (dc * aspect) / radRows;
+              const sy = dr / radRows;
+              const dist = Math.sqrt(sx * sx + sy * sy);
+              if (dist > 1.05) continue;
+
+              const ang = Math.atan2(sy, sx) + rot * 0.55;
+              // 6-fold radial symmetry folded into [0, PI/6]
+              const sector = Math.abs(((ang % (Math.PI / 3)) + Math.PI / 3) % (Math.PI / 3) - Math.PI / 6);
+              const perpDist = dist * Math.sin(sector);
+              const alongDist = dist * Math.cos(sector);
+
+              // Main branch spine + outer chevron side-facets + inner hexagonal ring
+              const spine = Math.exp(-Math.pow(perpDist / 0.165, 2)) * (dist < 0.98 ? 1.0 : 0.0);
+              const branchlet = Math.exp(-Math.pow(Math.abs(alongDist - 0.58 - perpDist * 0.85) / 0.11, 2)) * (dist > 0.34 && dist < 0.90 ? 0.88 : 0.0);
+              const coreHex = Math.exp(-Math.pow(dist / 0.30, 2));
+              const intensity = Math.max(spine, branchlet, coreHex);
+              if (intensity < 0.30) continue;
+
+              // 3D beveled facet shading (top-right-front lit, bottom-left shadowed)
+              const nz = Math.sqrt(Math.max(0.12, 1.0 - Math.min(0.95, dist * dist * 0.72)));
+              const ndotl = clamp(sx * 0.44 - sy * 0.42 + nz * 0.68, 0.18, 1.0);
+              const lit = clamp(ndotl * 0.72 + intensity * 0.34, 0, 1);
+
+              let ch = ':';
+              let red = sp.shR, green = sp.shG, blue = sp.shB;
+              if (dist < 0.24 * scale) {
+                ch = '❄';
+                red = 255; green = 252; blue = 242;
+              } else if (lit > 0.74 && intensity > 0.62) {
+                ch = '*';
+                red = sp.r; green = sp.g; blue = sp.b;
+              } else if (lit > 0.48) {
+                ch = '+';
+                red = sp.midR; green = sp.midG; blue = sp.midB;
+              } else {
+                ch = intensity > 0.52 ? '·' : ':';
+              }
+
+              setCell(ic + dc, ir + dr, ch, red, green, blue, clamp(0.76 + intensity * 0.24, 0, 1) * alphaWeight, 4);
+            }
+          }
+        } else {
+          // Clear 3D beveled ice star (~7x7 micro-grid cells)
+          const radRows = 3.1 * scale;
+          const maxDC = Math.ceil(radRows / aspect) + 1;
+          const maxDR = Math.ceil(radRows) + 1;
+          for (let dr = -maxDR; dr <= maxDR; dr++) {
+            for (let dc = -maxDC; dc <= maxDC; dc++) {
+              const sx = (dc * aspect) / radRows;
+              const sy = dr / radRows;
+              const dist = Math.sqrt(sx * sx + sy * sy);
+              if (dist > 1.05) continue;
+
+              const ang = Math.atan2(sy, sx) + rot * 0.7;
+              const rays4 = Math.pow(Math.max(Math.abs(Math.cos(ang * 2)), Math.abs(Math.sin(ang * 2))), 4.5);
+              const raysDiag = Math.pow(Math.max(Math.abs(Math.cos((ang + Math.PI * 0.25) * 2)), Math.abs(Math.sin((ang + Math.PI * 0.25) * 2))), 6.0) * 0.55;
+              const starBody = Math.exp(-dist * 1.65) * (0.36 + 0.68 * Math.max(rays4, raysDiag));
+              if (starBody < 0.24) continue;
+
+              const bevel = clamp(0.56 + sx * 0.44 - sy * 0.42, 0.16, 1.0);
+              let ch = '+';
+              let red = sp.midR, green = sp.midG, blue = sp.midB;
+              if (dist < 0.28 * scale) {
+                ch = '✦';
+                red = 255; green = 250; blue = 232;
+              } else if (starBody * bevel > 0.56) {
+                ch = '#';
+                red = sp.r; green = sp.g; blue = sp.b;
+              } else if (starBody * bevel > 0.36) {
+                ch = '*';
+                red = Math.round(lerp(sp.midR, sp.r, bevel));
+                green = Math.round(lerp(sp.midG, sp.g, bevel));
+                blue = Math.round(lerp(sp.midB, sp.b, bevel));
+              } else {
+                ch = '·';
+                red = sp.shR; green = sp.shG; blue = sp.shB;
+              }
+
+              setCell(ic + dc, ir + dr, ch, red, green, blue, clamp(starBody * 1.45, 0.68, 1.0) * alphaWeight, 4);
+            }
+          }
+        }
+      }
+
+      function startSnowflakeConvergence(originX, originY) {
+        game.converging = true;
+        game.convergeT = 0;
+        game.morphed = false;
+        game.items = [];
+        game.convergeFlakes = [];
+        for (let i = 0; i < TARGET_STARS; i++) {
+          const ringAng = (i / TARGET_STARS) * Math.PI * 2 - Math.PI * 0.5;
+          game.convergeFlakes.push({
+            startX: originX + Math.cos(ringAng) * 24,
+            startY: originY + Math.sin(ringAng) * 14,
+            ringAng,
+            spec: fallingSpecs[i % fallingSpecs.length],
+            rotOffset: i * 0.78
+          });
+        }
+      }
+
+      function stampScene3GameToGrid(alphaWeight, dt, globalTime) {
+        if (alphaWeight < 0.01) return;
+
+        const maxCatchX = Math.max(44, width - 44);
+        game.targetCatcherX = clamp(game.targetCatcherX, 44, maxCatchX);
+        game.catcherX = clamp(lerp(game.catcherX, game.targetCatcherX, Math.min(1, dt * 12)), 44, maxCatchX);
+        const catcherCol = Math.round((game.catcherX - gridOffsetX) / cellW);
+        const catcherRow = Math.round(rows * 0.80);
+        const catcherY = gridOffsetY + catcherRow * cellH;
+        const aspect = cellW / cellH;
+
+        if (currentScene === 3 && !game.completed) {
+          game.spawnTimer -= dt;
+          if (game.spawnTimer <= 0) {
+            spawnFallingStar();
+            game.spawnTimer = 1.02 + Math.random() * 0.66;
+          }
+        }
+
+        // 1) Update & rasterize 3D-shaded falling snowflakes & ice stars
+        for (let i = game.items.length - 1; i >= 0; i--) {
+          const item = game.items[i];
+          if (!item) continue;
+          item.y += item.vy * dt;
+          const renderX = item.x + Math.sin(globalTime * 1.45 + item.swayPhase) * item.swayAmp;
+
+          const ic = Math.round((renderX - gridOffsetX) / cellW);
+          const ir = Math.round((item.y - gridOffsetY) / cellH);
+          const sp = item.spec;
+
+          // Clearer tapered ice-dust trail above falling snowflake
+          for (let t = 4; t <= 10; t++) {
+            const ta = Math.max(0, 0.64 - (t - 3) * 0.078) * alphaWeight;
+            const tailCh = t === 4 ? '*' : (t < 7 ? ':' : '·');
+            setCell(ic, ir - t, tailCh, sp.r, sp.g, sp.b, ta, 2);
+          }
+
+          rasterize3DSnowflakeOrStar(ic, ir, item.spinOffset + globalTime * 0.78, sp, alphaWeight, aspect, 1.48);
+
+          if (currentScene === 3 && !game.completed) {
+            const dx = Math.abs(renderX - game.catcherX);
+            const dy = Math.abs(item.y - catcherY);
+            if (dx < 50 && dy < 30) {
+              swapPop(game.items, i);
+              AudioEngine.chimeCatch(game.caught);
+              game.caught++;
+              updateGameProgressUI();
+
+              game.ripples.push({ c: catcherCol, r: catcherRow - 1, life: 0, maxLife: 1.08 });
+              spawnBurst(renderX, catcherY - 10, 22, 'gold', 54, true);
+              spawnBurst(renderX, catcherY - 14, 10, 'ice', 42, true);
+
+              if (game.caught >= TARGET_STARS) {
+                game.completed = true;
+                AudioEngine.chimeChord();
+                s3Caption.textContent = 'Tám bông tuyết đang tụ lại thành món quà cho em...';
+                s3Caption.classList.add('is-complete');
+                s3FooterHint.style.opacity = '0';
+                spawnBurst(game.catcherX, catcherY - 12, 34, 'gold', 82);
+                startSnowflakeConvergence(game.catcherX, catcherY - 14);
+                break;
+              }
+              continue;
+            }
+          }
+
+          if (item.y > height + 30) {
+            swapPop(game.items, i);
+          }
+        }
+
+        // 1b) 8-Snowflake Slow Lift, Orbit & Convergence (~4.5s) -> Gift Box
+        if (game.converging && currentScene === 3) {
+          const convDur = prefersReducedMotion ? 1.8 : 4.5;
+          game.convergeT = Math.min(1, game.convergeT + dt / convDur);
+          const p = game.convergeT;
+          const targetX = width * 0.5;
+          const targetY = height * 0.46;
+          const ringMaxR = Math.min(width, height) * 0.23;
+
+          for (let i = 0; i < game.convergeFlakes.length; i++) {
+            const cf = game.convergeFlakes[i];
+            let fx, fy, fScale;
+            if (p < 0.36) {
+              // Phase 1: Lift gently from basket into a balanced 8-flake ring
+              const u = p / 0.36;
+              const easeU = u * u * (3 - 2 * u);
+              const ang1 = cf.ringAng + easeU * 0.45;
+              const rx = targetX + Math.cos(ang1) * ringMaxR;
+              const ry = targetY + Math.sin(ang1) * ringMaxR * 0.72;
+              fx = lerp(cf.startX, rx, easeU);
+              fy = lerp(cf.startY, ry, easeU);
+              fScale = lerp(0.68, 1.05, easeU);
+            } else if (p < 0.72) {
+              // Phase 2: Orbit together around shared center while tightening gently
+              const u = (p - 0.36) / 0.36;
+              const orbitEase = u * u * (3 - 2 * u);
+              const spinAng = cf.ringAng + 0.45 + orbitEase * Math.PI * 2.1;
+              const rCur = lerp(ringMaxR, ringMaxR * 0.62, orbitEase);
+              fx = targetX + Math.cos(spinAng) * rCur;
+              fy = targetY + Math.sin(spinAng) * rCur * 0.72;
+              fScale = lerp(1.05, 0.96, orbitEase);
+            } else {
+              // Phase 3: Collapse cleanly into center & condense into the gift
+              const u = (p - 0.72) / 0.28;
+              const mergeEase = u * u * (2.2 - 1.2 * u);
+              const rCur = (ringMaxR * 0.62) * Math.pow(1 - mergeEase, 1.3);
+              const spinAng = cf.ringAng + 0.45 + Math.PI * 2.1 + mergeEase * Math.PI * 1.45;
+              fx = targetX + Math.cos(spinAng) * rCur;
+              fy = targetY + Math.sin(spinAng) * rCur * 0.72;
+              fScale = lerp(0.96, 0.45, mergeEase);
+            }
+
+            const fc = Math.round((fx - gridOffsetX) / cellW);
+            const fr = Math.round((fy - gridOffsetY) / cellH);
+            // Warm champagne-gold blend as snowflakes orbit and unite
+            const goldBlend = clamp((p - 0.36) / 0.44, 0, 1);
+            const sp = goldBlend > 0.35 ? {
+              kind: cf.spec.kind,
+              r: 255, g: 244, b: 204,
+              midR: 244, midG: 199, midB: 117,
+              shR: 158, shG: 108, shB: 54
+            } : cf.spec;
+            rasterize3DSnowflakeOrStar(fc, fr, cf.rotOffset + globalTime * (1.1 + p * 1.6), sp, alphaWeight, aspect, fScale * 1.48);
+          }
+
+          // Central radiant seed glowing brighter as snowflakes merge at center
+          if (p > 0.58) {
+            const coreP = clamp((p - 0.58) / 0.42, 0, 1);
+            const cc = Math.round((targetX - gridOffsetX) / cellW);
+            const cr = Math.round((targetY - gridOffsetY) / cellH);
+            const rad = 1.6 + coreP * 7.2;
+            const maxDC = Math.ceil(rad / aspect);
+            const maxDR = Math.ceil(rad);
+            for (let dr = -maxDR; dr <= maxDR; dr++) {
+              for (let dc = -maxDC; dc <= maxDC; dc++) {
+                const d = Math.sqrt(Math.pow(dc * aspect, 2) + dr * dr);
+                if (d > rad) continue;
+                const fall = Math.exp(-d * 0.45);
+                const ch = d < 1.2 ? '✦' : (fall > 0.55 ? '*' : '·');
+                setCell(cc + dc, cr + dr, ch, 255, 234, 182, fall * coreP * alphaWeight, 5);
+              }
+            }
+          }
+
+          if (p >= 1.0 && !game.morphed) {
+            game.morphed = true;
+            spawnTapFlare(targetX, targetY, 'gold', 1.25);
+            spawnBurst(targetX, targetY, 44, 'gold', 68, true, true);
+            spawnBurst(targetX, targetY, 22, 'rose', 42, true, true);
+            switchScene(4, { fromMorph: true });
+          }
+        }
+
+        // 2) Perspective tilted catch ripples on the 22° floor plane
+        for (let i = game.ripples.length - 1; i >= 0; i--) {
+          const rp = game.ripples[i];
+          rp.life += dt;
+          if (rp.life >= rp.maxLife) {
+            swapPop(game.ripples, i);
+            continue;
+          }
+          const prog = rp.life / rp.maxLife;
+          const rad = 2.0 + prog * 10.5;
+          const a = (1 - prog) * 0.9 * alphaWeight;
+          for (let k = 0; k < 18; k++) {
+            const ang = (k / 18) * Math.PI * 2;
+            const rc = Math.round(rp.c + (Math.cos(ang) * rad) / aspect);
+            const rr = Math.round(rp.r + Math.sin(ang) * rad * 0.42);
+            setCell(rc, rr, k % 3 === 0 ? '✦' : '·', 255, 232, 188, a, 3);
+          }
+        }
+
+        // 3) Tilted 22° 3D Lantern Basket Catcher — fills with warm light from 0/8 to 8/8
+        const basketAlpha = alphaWeight * (game.converging ? clamp(1 - game.convergeT * 1.4, 0, 1) : 1);
+        if (basketAlpha > 0.02) {
+          const halfW = Math.max(9, Math.round(62 / cellW));
+          const fillRatio = clamp(game.caught / TARGET_STARS, 0, 1);
+          const glowPulse = clamp(0.84 + fillRatio * 0.16 + 0.10 * Math.sin(globalTime * (3.0 + fillRatio * 2.2)), 0.72, 1.0);
+
+          if (currentScene === 3 && !game.converging && fillRatio > 0 && Math.random() < fillRatio * 0.18 * (dt * 60)) {
+            spawnBurst(game.catcherX + (Math.random() - 0.5) * 20, catcherY - 12, 1, 'gold', 40, true);
+          }
+
+          for (let dr = 3; dr <= 5; dr++) {
+            const span = Math.round(halfW * (1 - (dr - 2) * 0.18));
+            for (let dc = -span; dc <= span; dc++) {
+              if (hash2D(catcherCol + dc, catcherRow + dr) < 0.65 + fillRatio * 0.2) {
+                setCell(catcherCol + dc, catcherRow + dr, '·', 244, 199, 117, (0.24 + fillRatio * 0.22) * basketAlpha, 1);
+              }
+            }
+          }
+
+          for (let dr = -3; dr <= -1; dr++) {
+            const rimY = (dr + 2) / 1.5;
+            for (let dc = -halfW; dc <= halfW; dc++) {
+              const nx = dc / halfW;
+              const ellip = nx * nx + rimY * rimY;
+              if (ellip > 1.08) continue;
+
+              if (dr === -3 && ellip >= 0.52) {
+                setCell(
+                  catcherCol + dc,
+                  catcherRow + dr,
+                  '-',
+                  Math.round(lerp(168, 248, fillRatio * 0.7)),
+                  Math.round(lerp(126, 206, fillRatio * 0.7)),
+                  Math.round(lerp(72, 128, fillRatio * 0.7)),
+                  (0.78 + fillRatio * 0.18) * basketAlpha,
+                  3
+                );
+              } else if (ellip < 0.72 && dr >= -2) {
+                const emberNoise = hash2D(dc + Math.floor(globalTime * 4), dr + catcherCol);
+                const centerCore = Math.abs(dc) < (1.6 + fillRatio * 3.8) && dr === -2;
+                let innerCh = '.';
+                if (centerCore && (Math.abs(dc) < 1.5 || fillRatio > 0.35)) {
+                  innerCh = emberNoise > 0.55 ? '✦' : '*';
+                } else if (fillRatio > 0.25 && emberNoise > 1.05 - fillRatio * 0.65) {
+                  innerCh = emberNoise > 0.85 ? '*' : '·';
+                }
+                const innerLum = clamp(0.45 + fillRatio * 0.55, 0, 1);
+                const innerA = (innerCh === '✦' ? 0.82 : (innerCh === '*' ? 0.72 : 0.48)) + fillRatio * 0.18;
+                setCell(
+                  catcherCol + dc,
+                  catcherRow + dr,
+                  innerCh,
+                  Math.round(lerp(146, 255, innerLum)),
+                  Math.round(lerp(102, 226, innerLum)),
+                  Math.round(lerp(62, 148, innerLum)),
+                  clamp(innerA, 0, 1) * basketAlpha,
+                  3
+                );
+              }
+            }
+          }
+
+          const basketBaseR = Math.max(3, Math.round(28 / cellH));
+          for (let dr = -1; dr <= basketBaseR; dr++) {
+            const rowShrink = dr <= 0 ? 1.0 : 1.0 - (dr / basketBaseR) * 0.42;
+            const rowMaxC = Math.max(3, Math.round(halfW * rowShrink));
+            for (let dc = -rowMaxC; dc <= rowMaxC; dc++) {
+              const nx = dc / rowMaxC;
+              const nz = Math.sqrt(Math.max(0.05, 1 - nx * nx));
+              const ndotl = clamp(nx * -0.35 + nz * 0.85 - (dr / basketBaseR) * 0.36 + fillRatio * 0.22, 0.15, 1.0);
+              const isRim = dr === -1;
+              const isBase = dr === basketBaseR;
+              const isWeave = (dc + dr) % 2 === 0;
+
+              let ch = '=';
+              if (isRim) {
+                ch = Math.abs(dc) === rowMaxC ? '╮' : (dc === 0 ? '✦' : '═');
+                if (dc === -rowMaxC) ch = '╭';
+              } else if (isBase) {
+                ch = Math.abs(dc) === rowMaxC ? '╯' : '─';
+                if (dc === -rowMaxC) ch = '╰';
+              } else if (ndotl > 0.72) {
+                ch = isWeave ? '#' : '╬';
+              } else if (ndotl > 0.45) {
+                ch = isWeave ? '*' : '=';
+              } else {
+                ch = ':';
+              }
+
+              const red = Math.round(lerp(138 + fillRatio * 34, 255, ndotl));
+              const green = Math.round(lerp(94 + fillRatio * 32, 234, ndotl));
+              const blue = Math.round(lerp(56 + fillRatio * 24, 174, ndotl));
+              setCell(catcherCol + dc, catcherRow + dr, ch, red, green, blue, glowPulse * basketAlpha, 4);
+            }
+          }
+        }
+      }
+
+      // =========================================================================
+      // 8. Scene 4 — Sliding Gift, Growing -> Exploding Heart & ASCII Finale
+      // =========================================================================
+      let giftOpened = false;
+      let giftOpenProgress = 0;
+      let giftAngle = 0.56;
+      let giftMorph = 1;
+      let heartExploded = false;
+      let s4RestartShown = false;
+      const heartWave = { c: 0, r: 0, life: 0, maxLife: 1.45, active: false };
+
+      function smoothStep01(edge0, edge1, x) {
+        const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
+        return t * t * (3 - 2 * t);
+      }
+
+      // 7-row pixel font for mobile-fit 2-line ASCII "Merry" / "Christmas"
+      const PIXEL_FONT_7 = {
+        M: ['10001', '11011', '10101', '10101', '10001', '10001', '10001'],
+        e: ['0000', '0000', '0110', '1001', '1111', '1000', '0111'],
+        r: ['000', '000', '101', '110', '100', '100', '100'],
+        y: ['0000', '0000', '1001', '1001', '0111', '0001', '0110'],
+        C: ['0111', '1000', '1000', '1000', '1000', '1000', '0111'],
+        h: ['1000', '1000', '1110', '1001', '1001', '1001', '1001'],
+        i: ['1', '0', '1', '1', '1', '1', '1'],
+        s: ['0000', '0000', '0111', '1000', '0110', '0001', '1110'],
+        t: ['010', '111', '010', '010', '010', '010', '001'],
+        m: ['00000', '00000', '11010', '10101', '10101', '10101', '10101'],
+        a: ['0000', '0000', '0111', '0001', '0111', '1001', '0111']
+      };
+
+      function buildWordPoints(word) {
+        let totalW = 0;
+        const glyphs = Array.from(word);
+        for (let gi = 0; gi < glyphs.length; gi++) {
+          totalW += PIXEL_FONT_7[glyphs[gi]][0].length;
+          if (gi < glyphs.length - 1) totalW += 1;
+        }
+        const pts = [];
+        let xCursor = 0;
+        for (let gi = 0; gi < glyphs.length; gi++) {
+          const mat = PIXEL_FONT_7[glyphs[gi]];
+          const gw = mat[0].length;
+          for (let py = 0; py < 7; py++) {
+            const rowStr = mat[py];
+            for (let px = 0; px < gw; px++) {
+              if (rowStr[px] === '1') {
+                const bx = xCursor + px;
+                pts.push({ bx, by: py, nx: totalW > 1 ? bx / (totalW - 1) : 0.5 });
+              }
+            }
+          }
+          xCursor += gw + 1;
+        }
+        return { width: totalW, pts };
+      }
+
+      const ASCII_LINE_MERRY = buildWordPoints('Merry');
+      const ASCII_LINE_CHRISTMAS = buildWordPoints('Christmas');
+
+      function resetGiftClosed(fromMorph = false) {
+        giftOpened = false;
+        giftOpenProgress = 0;
+        giftAngle = 0.56;
+        giftMorph = fromMorph ? 0.06 : 1;
+        heartExploded = false;
+        s4RestartShown = false;
+        heartWave.active = false;
+        s4ClosedPrompt.classList.remove('is-hidden');
+        btnOpenGift.disabled = false;
+        if (s4RestartWrap) {
+          s4RestartWrap.classList.remove('is-visible');
+          s4RestartWrap.setAttribute('aria-hidden', 'true');
+        }
+        btnRestart.disabled = true;
+      }
+
+      function openGift() {
+        if (giftOpened) return;
+        giftOpened = true;
+        AudioEngine.chimeChord();
+        spawnTapFlare(width * 0.5, height * 0.44, 'gold', 1.15);
+        spawnBurst(width * 0.5, height * 0.44, 42, 'gold', 74, true, true);
+        spawnBurst(width * 0.5, height * 0.44, 22, 'rose', 46, true, true);
+        s4ClosedPrompt.classList.add('is-hidden');
+        btnOpenGift.disabled = true;
+      }
+
+      function sdBox3D(px, py, pz, hx, hy, hz) {
+        const qx = Math.abs(px) - hx;
+        const qy = Math.abs(py) - hy;
+        const qz = Math.abs(pz) - hz;
+        const mx = qx > 0 ? qx : 0;
+        const my = qy > 0 ? qy : 0;
+        const mz = qz > 0 ? qz : 0;
+        return Math.sqrt(mx * mx + my * my + mz * mz) + Math.min(Math.max(qx, Math.max(qy, qz)), 0);
+      }
+
+      const _giftRes = { d: 99, part: 0, lx: 0, ly: 0, lz: 0 };
+      const _giftNorm = { nx: 0, ny: 0, nz: 1 };
+      const GIFT_LOOP_DIRS = [
+        [ 0.9119,  0.4104],
+        [-0.9119,  0.4104],
+        [ 0.4104, -0.9119],
+        [-0.4104, -0.9119]
+      ];
+
+      function evalGiftSceneSDF(px, py, pz, ca, sa, invScale, scale, openEase, ct, st, lidLift) {
+        if (scale <= 0.02) {
+          _giftRes.d = 99;
+          return _giftRes;
+        }
+
+        const rx = (px * ca - pz * sa) * invScale;
+        const rz = (px * sa + pz * ca) * invScale;
+        const ry = py * invScale;
+
+        // 1) Gift body (rests on y = -0.50, rim at y = +0.18)
+        const by = ry + 0.16;
+        let dBody = sdBox3D(rx, by, rz, 0.54, 0.34, 0.54) - 0.022;
+        let isInner = false;
+
+        // Hollow out top cavity as lid lifts so golden light pours from inside
+        if (openEase > 0.01) {
+          const dHollow = sdBox3D(rx, ry - 0.02, rz, 0.44, 0.28, 0.44);
+          if (-dHollow > dBody) {
+            dBody = -dHollow;
+            isInner = true;
+          }
+        }
+
+        // 2) Separate lifting & tilting Lid + Sculpted 3D Bow
+        const lxLid = rx;
+        let lyLid = ry - (0.22 + lidLift);
+        let lzLid = rz + openEase * 0.14;
+        if (openEase > 0.001) {
+          const ty = lyLid * ct - lzLid * st;
+          const tz = lyLid * st + lzLid * ct;
+          lyLid = ty;
+          lzLid = tz;
+        }
+
+        const dLid = sdBox3D(lxLid, lyLid, lzLid, 0.59, 0.095, 0.59) - 0.020;
+
+        // Sculpted 3D bow knot + 4 elliptical ribbon loops atop the lid
+        const bowY = lyLid - 0.12;
+        let dBow = Math.sqrt(lxLid * lxLid + bowY * bowY + lzLid * lzLid) - 0.095;
+        const cyL = (bowY - 0.035) * 1.45;
+        const cyL2 = cyL * cyL;
+        for (let i = 0; i < 4; i++) {
+          const dir = GIFT_LOOP_DIRS[i];
+          const cxL = lxLid - dir[0] * 0.16;
+          const czL = lzLid - dir[1] * 0.16;
+          const radial = Math.sqrt(cxL * cxL + czL * czL) - 0.06;
+          const loopD = Math.sqrt(radial * radial + cyL2) - 0.065;
+          if (loopD < dBow) dBow = loopD;
+        }
+
+        let dMin = dBody * scale;
+        let part = isInner ? 4 : 1;
+        let lx = rx, ly = by, lz = rz;
+
+        if (dLid * scale < dMin) {
+          dMin = dLid * scale;
+          part = 2;
+          lx = lxLid;
+          ly = lyLid;
+          lz = lzLid;
+        }
+        if (dBow * scale < dMin) {
+          dMin = dBow * scale;
+          part = 3;
+          lx = lxLid;
+          ly = lyLid;
+          lz = lzLid;
+        }
+
+        _giftRes.d = dMin;
+        _giftRes.part = part;
+        _giftRes.lx = lx;
+        _giftRes.ly = ly;
+        _giftRes.lz = lz;
+        return _giftRes;
+      }
+
+      // 4-tap tetrahedral gradient for Scene 4 gift normal (33% fewer SDF calls)
+      function estimateGiftNormal(px, py, pz, ca, sa, invScale, scale, openEase, ct, st, lidLift) {
+        const e = 0.014;
+        const d1 = evalGiftSceneSDF(px + e, py - e, pz - e, ca, sa, invScale, scale, openEase, ct, st, lidLift).d;
+        const d2 = evalGiftSceneSDF(px - e, py - e, pz + e, ca, sa, invScale, scale, openEase, ct, st, lidLift).d;
+        const d3 = evalGiftSceneSDF(px - e, py + e, pz - e, ca, sa, invScale, scale, openEase, ct, st, lidLift).d;
+        const d4 = evalGiftSceneSDF(px + e, py + e, pz + e, ca, sa, invScale, scale, openEase, ct, st, lidLift).d;
+        const dx = d1 - d2 - d3 + d4;
+        const dy = -d1 - d2 + d3 + d4;
+        const dz = -d1 + d2 - d3 + d4;
+        const len = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
+        _giftNorm.nx = dx / len;
+        _giftNorm.ny = dy / len;
+        _giftNorm.nz = dz / len;
+        return _giftNorm;
+      }
+
+      function stampScene4GiftToGrid(alphaWeight, dt, globalTime) {
+        if (alphaWeight < 0.01) return;
+
+        // Smooth morph-in from 8 snowflakes + gentle continuous rotation
+        giftMorph = Math.min(1, giftMorph + dt * (prefersReducedMotion ? 1.6 : 0.92));
+        const scale = softEaseOutBack(giftMorph);
+        const invScale = scale > 0.02 ? 1 / scale : 1;
+
+        const spinRate = prefersReducedMotion ? 0.08 : (giftOpened ? 0.12 : 0.24);
+        giftAngle += spinRate * dt;
+
+        if (giftOpened) {
+          giftOpenProgress = Math.min(1, giftOpenProgress + dt * (prefersReducedMotion ? 0.52 : 0.145));
+        }
+        const lidOpenT = clamp(giftOpenProgress / 0.24, 0, 1);
+        const openEase = 1 - Math.pow(1 - lidOpenT, 2.2);
+        const slideDownEase = giftOpened ? smoothStep01(0.10, 0.38, giftOpenProgress) : 0;
+
+        // Precompute gift transforms once per frame
+        const ca = Math.cos(giftAngle);
+        const sa = Math.sin(giftAngle);
+        const lidLift = openEase * 0.60;
+        const lidTilt = openEase * 0.44;
+        const ct = Math.cos(lidTilt);
+        const st = Math.sin(lidTilt);
+
+        // Slide gift box cleanly down to bottom and dim subtly after the finale text appears
+        const postExplodeFade = giftOpened ? smoothStep01(0.62, 0.85, giftOpenProgress) : 0;
+        const a = alphaWeight * lerp(1.0, 0.24, postExplodeFade);
+
+        const aspect = cellW / cellH;
+        const centerCol = cols * 0.5;
+        const centerRow = rows * lerp(0.46, 0.80, slideDownEase);
+        const baseScaleRows = Math.max(18, Math.min(rows * 0.42, (cols * aspect) * 0.74));
+        const scaleRows = baseScaleRows * lerp(1.0, 0.76, slideDownEase);
+
+        const minC = Math.max(0, Math.floor(centerCol - (scaleRows * 0.92) / aspect));
+        const maxC = Math.min(cols - 1, Math.ceil(centerCol + (scaleRows * 0.92) / aspect));
+        const minR = Math.max(0, Math.floor(centerRow - scaleRows * 0.82));
+        const maxR = Math.min(rows - 1, Math.ceil(centerRow + scaleRows * 0.68));
+
+        // 22-degree elevated camera matching Scene 2
+        const pitch = 22 * (Math.PI / 180);
+        const cosP = Math.cos(pitch);
+        const sinP = Math.sin(pitch);
+        const camDist = 3.25;
+        const targetY = 0.06;
+        const camX = 0;
+        const camY = targetY + camDist * sinP;
+        const camZ = camDist * cosP;
+        const fovScale = 0.72;
+
+        // Key candle light (top-front-right)
+        const klx = 0.55, kly = 0.56, klz = 0.62;
+
+        // Subtle rising golden particles from box cavity during unboxing
+        if (currentScene === 4 && giftOpened && giftOpenProgress < 0.72 && Math.random() < 0.34) {
+          const sx = width * 0.5 + (Math.random() - 0.5) * 34;
+          const sy = gridOffsetY + centerRow * cellH;
+          spawnBurst(sx, sy, 2, 'gold', 90);
+        }
+
+        // Bounding sphere tailored to gift morph scale + lid lift for empty-sky skip
+        const bsCenterY = (0.06 + openEase * 0.25) * scale;
+        const bsRad = (1.06 + openEase * 0.28) * scale;
+        const bsOcY = camY - bsCenterY;
+        const bsOcZ = camZ;
+        const bsC = bsOcY * bsOcY + bsOcZ * bsOcZ - bsRad * bsRad;
+
+        // Raymarch 22° 3D gift box onto the uniform 2D character matrix
+        for (let r = minR; r <= maxR; r++) {
+          const uvY = -(r - centerRow) / scaleRows;
+          for (let c = minC; c <= maxC; c++) {
+            if (alphaWeight < 0.99 && hash2D(c, r) > alphaWeight) continue;
+
+            const uvX = ((c - centerCol) * aspect) / scaleRows;
+            let rdx = uvX * fovScale;
+            let rdy = uvY * fovScale * cosP - sinP;
+            let rdz = -uvY * fovScale * sinP - cosP;
+            const rdLen = Math.sqrt(rdx * rdx + rdy * rdy + rdz * rdz);
+            rdx /= rdLen;
+            rdy /= rdLen;
+            rdz /= rdLen;
+
+            // Floor plane at y = -0.50
+            let tFloor = 999;
+            if (rdy < -0.02) {
+              const tf = (-0.50 * scale - camY) / rdy;
+              if (tf > 0.5) {
+                const fx = camX + rdx * tf;
+                const fz = camZ + rdz * tf;
+                if (fx * fx + fz * fz <= 1.85) {
+                  tFloor = tf;
+                }
+              }
+            }
+
+            const bsB = bsOcY * rdy + bsOcZ * rdz;
+            const bsDisc = scale > 0.02 ? (bsB * bsB - bsC) : -1;
+
+            let hit = false;
+            let hitPx = 0, hitPy = 0, hitPz = 0;
+            let hitPart = 1, hitLx = 0, hitLy = 0, hitLz = 0;
+
+            if (bsDisc >= 0) {
+              const sqrtDisc = Math.sqrt(bsDisc);
+              let t = Math.max(1.65, -bsB - sqrtDisc);
+              const tMax = Math.min(5.0, tFloor, -bsB + sqrtDisc);
+
+              for (let step = 0; step < 26; step++) {
+                if (t > tMax) break;
+                const px = camX + rdx * t;
+                const py = camY + rdy * t;
+                const pz = camZ + rdz * t;
+
+                const res = evalGiftSceneSDF(px, py, pz, ca, sa, invScale, scale, openEase, ct, st, lidLift);
+                if (res.d < 0.015) {
+                  hit = true;
+                  hitPx = px; hitPy = py; hitPz = pz;
+                  hitPart = res.part;
+                  hitLx = res.lx;
+                  hitLy = res.ly;
+                  hitLz = res.lz;
+                  break;
+                }
+                t += Math.max(0.020, res.d * 0.88);
+              }
+            }
+
+            if (hit) {
+              const px = hitPx, py = hitPy, pz = hitPz;
+              const norm = estimateGiftNormal(px, py, pz, ca, sa, invScale, scale, openEase, ct, st, lidLift);
+              const ndotl = clamp(norm.nx * klx + norm.ny * kly + norm.nz * klz, 0, 1);
+              const rim = Math.pow(1 - clamp(Math.abs(norm.nz), 0, 1), 2.2) * 0.35;
+
+              // Cross-ribbon & sculpted bow detection in local box/lid coordinates
+              const isRibbon = hitPart === 3 ||
+                (hitPart !== 4 && (Math.abs(hitLx) < 0.095 || Math.abs(hitLz) < 0.095));
+
+              if (hitPart === 4) {
+                // Warm golden light glowing inside the open box cavity
+                const cavityGlow = clamp(0.42 + openEase * 0.65 - (0.18 - py) * 0.6, 0.22, 1.0);
+                const cCh = cavityGlow > 0.78 ? '✦' : (cavityGlow > 0.55 ? '*' : ':');
+                setCell(c, r, cCh, 255, Math.round(lerp(170, 240, cavityGlow)), Math.round(lerp(90, 182, cavityGlow)), a, 4);
+              } else if (isRibbon) {
+                // Champagne gold silk cross-ribbon & sculpted 3D bow
+                const spec = Math.pow(ndotl, 7) * 0.55;
+                const lum = clamp(0.28 + ndotl * 0.65 + spec + rim * 0.4, 0.22, 1.0);
+                let ch = ':';
+                if (hitPart === 3 && lum > 0.78) ch = '✦';
+                else if (lum > 0.76) ch = '@';
+                else if (lum > 0.56) ch = '#';
+                else if (lum > 0.38) ch = '═';
+                const red = Math.round(lerp(136, 255, lum));
+                const green = Math.round(lerp(94, 236, lum));
+                const blue = Math.round(lerp(46, 174, lum));
+                setCell(c, r, ch, red, green, blue, a, 4);
+              } else {
+                // Velvet ember-rose 3D gift body & lid with 3-band chiaroscuro shading
+                const lum = clamp(0.18 + ndotl * 0.72 + rim * 0.32, 0.14, 1.0);
+                let ch = '.';
+                if (lum > 0.74) ch = '@';
+                else if (lum > 0.58) ch = '#';
+                else if (lum > 0.42) ch = '*';
+                else if (lum > 0.28) ch = '+';
+                else ch = ':';
+
+                // Subtle lid rim highlight
+                const isLidEdge = hitPart === 2 && Math.abs(hitLy) < 0.035;
+                const red = Math.round(lerp(74, isLidEdge ? 248 : 228, lum));
+                const green = Math.round(lerp(36, isLidEdge ? 168 : 136, lum));
+                const blue = Math.round(lerp(34, isLidEdge ? 128 : 104, lum));
+                setCell(c, r, ch, red, green, blue, a, 3);
+              }
+            } else if (tFloor < 5.0) {
+              // Snow/light floor + cast shadow + warm open-box spill beneath the 3D gift
+              const fx = camX + rdx * tFloor;
+              const fz = camZ + rdz * tFloor;
+              const fDist = Math.sqrt(fx * fx + fz * fz);
+              if (fDist < 1.32 && hash2D(c, r) < 0.72 * (1 - fDist / 1.38)) {
+                const underBox = Math.abs(fx) < 0.65 * scale && Math.abs(fz) < 0.65 * scale;
+                const spill = openEase * Math.exp(-fDist * 1.4) * 0.45;
+                const floorA = underBox ? 0.16 : clamp((0.28 + spill) * (1 - fDist / 1.38), 0.04, 0.55);
+                const fCh = spill > 0.24 ? '*' : (hash2D(c + 9, r) > 0.55 ? '·' : '.');
+                setCell(c, r, fCh, 244, 199, 117, floorA * a, 1);
+              }
+            }
+          }
+        }
+
+        // Rising golden ASCII light rays + Growing/Exploding Heart + Merry Christmas ASCII Text
+        if (giftOpened && openEase > 0.04) {
+          const beamFade = clamp(openEase * 1.6, 0, 1) * (1 - postExplodeFade * 0.9);
+          const mouthRow = centerRow - scaleRows * 0.04;
+          const beamHeight = scaleRows * (0.28 + openEase * 0.42);
+          const rayMinR = Math.max(0, Math.floor(mouthRow - beamHeight));
+          const rayMaxR = Math.min(rows - 1, Math.floor(mouthRow));
+
+          for (let r = rayMinR; r <= rayMaxR; r++) {
+            const hProg = clamp((mouthRow - r) / beamHeight, 0, 1);
+            const beamSpanRows = scaleRows * (0.14 + hProg * 0.45);
+            const halfSpan = beamSpanRows / aspect;
+            const cStart = Math.max(0, Math.floor(centerCol - halfSpan));
+            const cEnd = Math.min(cols - 1, Math.ceil(centerCol + halfSpan));
+            for (let c = cStart; c <= cEnd; c++) {
+              const dx = ((c - centerCol) * aspect) / beamSpanRows;
+              const radialFade = Math.exp(-dx * dx * 2.4);
+              const rayStripe = 0.45 + 0.55 * Math.sin(dx * 11.0 + globalTime * 2.1 - hProg * 4.0);
+              const intensity = (1 - hProg) * radialFade * rayStripe * beamFade;
+              if (intensity < 0.16) continue;
+              if (hash2D(c, r - Math.floor(globalTime * 6.5)) > intensity * 1.55) continue;
+
+              const rayCh = intensity > 0.68 ? '✦' : (intensity > 0.44 ? '|' : (intensity > 0.28 ? ':' : '·'));
+              setCell(c, r, rayCh, 255, 236, 184, clamp(intensity * 0.95, 0, 1) * alphaWeight, 5);
+            }
+          }
+
+          // 1) ASCII Heart rises from box, grows steadily larger, then EXPLODES at p = 0.56
+          const heartTargetRow = rows * 0.42;
+          const heartRiseEase = smoothStep01(0.12, 0.38, giftOpenProgress);
+          const heartGrowT = clamp((giftOpenProgress - 0.12) / 0.44, 0, 1);
+          const heartShatterT = clamp((giftOpenProgress - 0.56) / 0.10, 0, 1);
+
+          if (currentScene === 4 && giftOpenProgress >= 0.56 && !heartExploded) {
+            heartExploded = true;
+            const hxPx = gridOffsetX + centerCol * cellW + cellW * 0.5;
+            const hyPx = gridOffsetY + heartTargetRow * cellH + cellH * 0.5;
+            AudioEngine.chimeChord();
+            spawnTapFlare(hxPx, hyPx, 'gold', 1.45, false);
+            spawnBurst(hxPx, hyPx, 64, 'gold', 24, true, true);
+            spawnBurst(hxPx, hyPx, 48, 'rose', 16, true, true);
+            spawnBurst(hxPx, hyPx, 28, 'ice', 18, true, true);
+            heartWave.c = Math.round(centerCol);
+            heartWave.r = Math.round(heartTargetRow);
+            heartWave.life = 0;
+            heartWave.active = true;
+          }
+
+          if (giftOpenProgress >= 0.12 && heartShatterT < 1) {
+            const heartIn = smoothStep01(0.12, 0.22, giftOpenProgress);
+            const heartOut = 1 - heartShatterT;
+            const heartAlpha = heartIn * heartOut * alphaWeight;
+
+            if (heartAlpha > 0.03) {
+              const heartCenterR = lerp(mouthRow, heartTargetRow, heartRiseEase);
+              const maxHeartRad = Math.min(rows * 0.33, cols * aspect * 0.38);
+              const growScale = lerp(0.16, 1.0, Math.pow(heartGrowT, 0.85)) * (1 + heartShatterT * 0.26);
+              const pulseAmp = heartGrowT > 0.72 ? 0.05 * Math.sin(globalTime * 11.0) : 0.024 * Math.sin(globalTime * 3.4);
+              const heartRad = Math.max(2.6, maxHeartRad * growScale * (1 + pulseAmp));
+
+              const hMaxDC = Math.ceil((heartRad * 1.35) / aspect) + 1;
+              const hMaxDR = Math.ceil(heartRad * 1.35) + 1;
+              const cCenter = Math.round(centerCol);
+              const rCenter = Math.round(heartCenterR);
+
+              for (let dr = -hMaxDR; dr <= hMaxDR; dr++) {
+                const rr = rCenter + dr;
+                if (rr < 0 || rr >= rows) continue;
+                const hy = -((rr - heartCenterR) / (heartRad * 0.85)) + 0.12;
+                for (let dc = -hMaxDC; dc <= hMaxDC; dc++) {
+                  const cc = cCenter + dc;
+                  if (cc < 0 || cc >= cols) continue;
+                  if (heartShatterT > 0.02 && hash2D(cc + Math.floor(heartShatterT * 24), rr) < heartShatterT * 0.92) continue;
+
+                  const hx = ((cc - centerCol) * aspect) / (heartRad * 0.88);
+                  const x2 = hx * hx;
+                  const y2 = hy * hy;
+                  const q = x2 + y2 - 1;
+                  const val = q * q * q - x2 * y2 * hy;
+                  if (val > 0.16) continue;
+
+                  const shimmer = 0.78 + 0.22 * Math.sin(globalTime * 4.5 - hx * 2.2 + hy * 2.2);
+                  if (val <= -0.32) {
+                    const isExactCore = Math.abs(hx) < 0.22 && Math.abs(hy - 0.08) < 0.22;
+                    const ch = isExactCore ? '♥' : (shimmer > 0.86 ? '✦' : '*');
+                    setCell(cc, rr, ch, 255, 224, 182, clamp(shimmer * heartAlpha, 0, 1), 6);
+                  } else if (val <= 0.0) {
+                    const edgeT = clamp((-val) / 0.32, 0, 1);
+                    const ch = val > -0.10 ? '✦' : (edgeT > 0.55 ? '*' : '+');
+                    const red = Math.round(lerp(244, 255, edgeT));
+                    const green = Math.round(lerp(144, 224, edgeT));
+                    const blue = Math.round(lerp(116, 178, edgeT));
+                    setCell(cc, rr, ch, red, green, blue, clamp((0.70 + edgeT * 0.30) * heartAlpha, 0, 1), 6);
+                  } else if (hash2D(cc + Math.floor(globalTime * 5), rr) > 0.45) {
+                    setCell(cc, rr, '·', 255, 232, 184, clamp((1 - val / 0.16) * 0.62 * heartAlpha, 0, 1), 6);
+                  }
+                }
+              }
+            }
+          }
+
+          // 2) Expanding shockwave ring immediately after heart explosion
+          if (heartWave.active) {
+            heartWave.life += dt;
+            if (heartWave.life >= heartWave.maxLife) {
+              heartWave.active = false;
+            } else {
+              const wProg = heartWave.life / heartWave.maxLife;
+              const wFade = Math.pow(1 - wProg, 1.3) * alphaWeight;
+              const wRad = 4.0 + wProg * Math.max(rows * 0.55, cols * aspect * 0.55);
+              for (let k = 0; k < 36; k++) {
+                const ang = (k / 36) * Math.PI * 2 + wProg * 0.5;
+                const wc = Math.round(heartWave.c + (Math.cos(ang) * wRad) / aspect);
+                const wr = Math.round(heartWave.r + Math.sin(ang) * wRad);
+                setCell(wc, wr, k % 3 === 0 ? '✦' : '*', 255, 234, 188, wFade, 6);
+              }
+            }
+          }
+
+          // 3) Mobile-fit 2-line ASCII "Merry" / "Christmas" gradually revealed from explosion
+          const textReveal = clamp((giftOpenProgress - 0.62) / 0.30, 0, 1);
+          if (textReveal > 0.01) {
+            const scaleX = cols >= 140 ? 3 : (cols >= 84 ? 2 : 1);
+            const scaleY = cols >= 140 ? 2 : 1;
+            const lineGap = cols >= 140 ? 4 : 3;
+            const totalTextH = 7 * scaleY * 2 + lineGap;
+            const topRow = Math.round(rows * 0.42 - totalTextH * 0.5);
+
+            const drawAsciiLine = (wordObj, startRow, delayOffset) => {
+              const lineCols = wordObj.width * scaleX;
+              const startCol = Math.round(centerCol - lineCols * 0.5);
+              for (let i = 0; i < wordObj.pts.length; i++) {
+                const pt = wordObj.pts[i];
+                const threshold = delayOffset + (pt.nx * 0.52) + hash2D(pt.bx, pt.by) * 0.28;
+                const pFade = clamp((textReveal - threshold * 0.72) / 0.28, 0, 1);
+                if (pFade <= 0.02) continue;
+
+                const shimmer = 0.78 + 0.22 * Math.sin(globalTime * 3.0 + pt.bx * 0.38 - pt.by * 0.5);
+                const cellAlpha = clamp(pFade * shimmer, 0, 1) * alphaWeight;
+
+                for (let sy = 0; sy < scaleY; sy++) {
+                  const r = startRow + pt.by * scaleY + sy;
+                  for (let sx = 0; sx < scaleX; sx++) {
+                    const c = startCol + pt.bx * scaleX + sx;
+                    const sparkleNoise = hash2D(c + Math.floor(globalTime * 3), r);
+                    const ch = pFade < 0.55 ? (sparkleNoise > 0.5 ? '✦' : '*') : (sparkleNoise > 0.88 ? '✦' : (sparkleNoise > 0.45 ? '#' : '@'));
+                    const red = 255;
+                    const green = Math.round(lerp(208, 246, shimmer));
+                    const blue = Math.round(lerp(132, 206, shimmer));
+                    setCell(c, r, ch, red, green, blue, cellAlpha, 6);
+                  }
+                }
+              }
+            };
+
+            drawAsciiLine(ASCII_LINE_MERRY, topRow, 0.0);
+            drawAsciiLine(ASCII_LINE_CHRISTMAS, topRow + 7 * scaleY + lineGap, 0.14);
+          }
+
+          if (currentScene === 4 && giftOpenProgress >= 0.90 && !s4RestartShown) {
+            s4RestartShown = true;
+            if (s4RestartWrap) {
+              s4RestartWrap.classList.add('is-visible');
+              s4RestartWrap.setAttribute('aria-hidden', 'false');
+            }
+            btnRestart.disabled = false;
+          }
+        }
+      }
+
+      // =========================================================================
+      // 9. Stamp Bursts + Render Final 2D Grid
+      // =========================================================================
+      function stampBurstsToGrid(dt) {
+        for (let i = bursts.length - 1; i >= 0; i--) {
+          const b = bursts[i];
+          b.life += dt;
+          if (b.life >= b.maxLife) {
+            swapPop(bursts, i);
+            continue;
+          }
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
+          const damp = b.gentle ? 0.975 : 0.96;
+          b.vx *= damp;
+          b.vy = b.vy * damp + (b.gentle ? 4 : 12) * dt;
+
+          let a = Math.pow(1 - b.life / b.maxLife, 1.4);
+          if (b.gentle) a *= 0.78;
+          if (b.blink) {
+            const flicker = b.gentle
+              ? (0.48 + 0.52 * Math.abs(Math.sin(timeSec * 5.2 + b.blinkPhase)))
+              : (0.18 + 0.82 * Math.abs(Math.sin(timeSec * 16 + b.blinkPhase)));
+            a *= flicker;
+          }
+          const c = Math.round((b.x - gridOffsetX) / cellW);
+          const r = Math.round((b.y - gridOffsetY) / cellH);
+          let cr = 255, cg = 232, cb = 188;
+          if (b.colorMode === 'rose') {
+            cr = 236; cg = 144; cb = 112;
+          } else if (b.colorMode === 'ice') {
+            cr = 226; cg = 246; cb = 255;
+          }
+          setCell(c, r, b.char, cr, cg, cb, a, 5);
+          if (b.big && a > 0.48 && (b.char === '✦' || b.char === '✧')) {
+            setCell(c + 1, r, '·', cr, cg, cb, a * 0.65, 5);
+            setCell(c - 1, r, '·', cr, cg, cb, a * 0.65, 5);
+          }
+        }
+      }
+
+      const rgbStyleCache = new Map();
+
+      function flushGridToCanvas() {
+        let lastRgb = -1;
+        let lastAlphaQ = -1;
+        if (rgbStyleCache.size > 4096) rgbStyleCache.clear();
+
+        for (let r = 0; r < rows; r++) {
+          const y = rowY[r];
+          const rowBase = r * cols;
+          for (let c = 0; c < cols; c++) {
+            const idx = rowBase + c;
+            const a = cellA[idx];
+            if (a <= 0.01) continue;
+            const ch = cellChar[idx];
+            if (ch === ' ') continue;
+
+            const aq = Math.round(a * 50);
+            if (aq !== lastAlphaQ) {
+              ctx.globalAlpha = aq * 0.02;
+              lastAlphaQ = aq;
+            }
+            const red = cellR[idx];
+            const green = cellG[idx];
+            const blue = cellB[idx];
+            const rgb = (red << 16) | (green << 8) | blue;
+            if (rgb !== lastRgb) {
+              let style = rgbStyleCache.get(rgb);
+              if (style === undefined) {
+                style = `rgb(${red},${green},${blue})`;
+                rgbStyleCache.set(rgb, style);
+              }
+              ctx.fillStyle = style;
+              lastRgb = rgb;
+            }
+
+            ctx.fillText(ch, colX[c], y);
+          }
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // =========================================================================
+      // 10. Pointer & Keyboard Interactions
+      // =========================================================================
+      let pointerDown = false;
+      let pointerStartX = 0;
+      let pointerStartY = 0;
+      let lastPointerX = 0;
+      let pointerMovedDist = 0;
+
+      stage.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button')) {
+          return;
+        }
+        AudioEngine.startIfFirstInteraction();
+        pointerDown = true;
+        pointerStartX = e.clientX;
+        pointerStartY = e.clientY;
+        lastPointerX = e.clientX;
+        pointerMovedDist = 0;
+
+        if (currentScene === 3 && !game.completed) {
+          game.targetCatcherX = Math.max(44, Math.min(width - 44, e.clientX));
+        }
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (currentScene === 1) {
+          s1TargetTiltX = clamp((e.clientX / (width || 1) - 0.5) * 2, -1, 1);
+          s1TargetTiltY = clamp((e.clientY / (height || 1) - 0.34) * 2, -1, 1);
+        }
+        if (currentScene === 3 && !game.completed) {
+          if (pointerDown || e.pointerType === 'mouse') {
+            game.targetCatcherX = Math.max(44, Math.min(width - 44, e.clientX));
+          }
+        }
+        if (!pointerDown) return;
+
+        const dx = e.clientX - lastPointerX;
+        pointerMovedDist += Math.abs(dx) + Math.abs(e.clientY - pointerStartY) * 0.1;
+        lastPointerX = e.clientX;
+
+        if (currentScene === 2) {
+          treeAngle -= dx * 0.0085;
+          treeVelocity = -dx * 0.085;
+          if (!hasDraggedTree && Math.abs(e.clientX - pointerStartX) > 14) {
+            hasDraggedTree = true;
+            s2DragStatus.textContent = '✦';
+          }
+        }
+      });
+
+      window.addEventListener('pointerup', (e) => {
+        if (!pointerDown) return;
+        pointerDown = false;
+
+        if (pointerMovedDist < 12) {
+          if (currentScene === 1) {
+            AudioEngine.startIfFirstInteraction();
+            AudioEngine.chimeSparkle();
+            spawnCatchSparkle(e.clientX, e.clientY);
+          } else if (currentScene === 2) {
+            if (_starHit.active && Math.hypot(e.clientX - _starHit.x, e.clientY - _starHit.y) <= _starHit.r) {
+              starFlash = 1.0;
+              AudioEngine.chimeChord();
+              showCrownSecretNote();
+              return;
+            }
+            for (let gi = 0; gi < _giftHits.length; gi++) {
+              const gh = _giftHits[gi];
+              if (gh.active && Math.hypot(e.clientX - gh.x, e.clientY - gh.y) <= gh.r) {
+                giftBounceVel[gi] = 1.38;
+                giftFlash[gi] = 1.0;
+                AudioEngine.chimeSparkle();
+                return;
+              }
+            }
+            AudioEngine.chimeSparkle();
+            if (isTreeHitAt(e.clientX, e.clientY)) {
+              spawnTreeWave(e.clientX, e.clientY);
+            } else {
+              spawnCatchSparkle(e.clientX, e.clientY);
+            }
+          } else if (currentScene === 4 && !giftOpened) {
+            openGift();
+          }
+        }
+      });
+
+      window.addEventListener('pointercancel', () => {
+        pointerDown = false;
+        s1TargetTiltX = 0;
+        s1TargetTiltY = 0;
+      });
+
+      document.addEventListener('pointerleave', () => {
+        if (currentScene === 1) {
+          s1TargetTiltX = 0;
+          s1TargetTiltY = 0;
+        }
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (currentScene === 3 && !game.completed) {
+          if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+            game.targetCatcherX = Math.max(44, game.targetCatcherX - 38);
+          } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+            game.targetCatcherX = Math.min(width - 44, game.targetCatcherX + 38);
+          }
+        }
+      });
+
+      btnBegin.addEventListener('click', () => {
+        AudioEngine.startIfFirstInteraction();
+        spawnBurst(width * 0.5, height * 0.56, 24, 'gold', 40);
+        switchScene(2);
+      });
+
+      btnToGame.addEventListener('click', () => {
+        AudioEngine.chimeSparkle();
+        spawnBurst(width * 0.5, height * 0.45, 28, 'gold', 55);
+        switchScene(3);
+      });
+
+      btnOpenGift.addEventListener('click', () => {
+        AudioEngine.startIfFirstInteraction();
+        openGift();
+      });
+
+      btnRestart.addEventListener('click', () => {
+        AudioEngine.chimeSparkle();
+        switchScene(1);
+      });
+
+      // =========================================================================
+      // 11. Unified Animation Loop
+      // =========================================================================
+      let lastTime = performance.now();
+
+      function tick(now) {
+        if (document.hidden) {
+          lastTime = now;
+          requestAnimationFrame(tick);
+          return;
+        }
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        timeSec += dt;
+
+        const fadeSpeed = Math.min(1, dt * 1.8);
+        const t1 = currentScene === 1 ? 1 : 0;
+        const t2 = currentScene === 2 ? 1 : 0;
+        const t3 = currentScene === 3 ? 1 : 0;
+        const t4 = currentScene === 4 ? 1 : 0;
+        weights.s1 = Math.abs(t1 - weights.s1) < 0.002 ? t1 : lerp(weights.s1, t1, fadeSpeed);
+        weights.s2 = Math.abs(t2 - weights.s2) < 0.002 ? t2 : lerp(weights.s2, t2, fadeSpeed);
+        weights.s3 = Math.abs(t3 - weights.s3) < 0.002 ? t3 : lerp(weights.s3, t3, fadeSpeed);
+        weights.s4 = Math.abs(t4 - weights.s4) < 0.002 ? t4 : lerp(weights.s4, t4, fadeSpeed);
+
+        // Pure midnight ink canvas
+        ctx.fillStyle = '#090C10';
+        ctx.fillRect(0, 0, width, height);
+
+        // Compose every layer onto the single 2D flat character matrix
+        clearGrid();
+        stampSnowToGrid(dt, timeSec);
+        stampScene1ToGrid(weights.s1, dt, timeSec);
+        stampScene2TreeToGrid(weights.s2, dt, timeSec);
+        stampScene3GameToGrid(weights.s3, dt, timeSec);
+        stampScene4GiftToGrid(weights.s4, dt, timeSec);
+        stampTreeWavesToGrid(weights.s2, dt);
+        stampBurstsToGrid(dt);
+        stampTapFlaresToGrid(dt);
+
+        // Render the 2D character matrix cleanly
+        flushGridToCanvas();
+
+        requestAnimationFrame(tick);
+      }
+
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
